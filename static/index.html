@@ -32,28 +32,37 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <h1>Got a scary call or message? <span class="mark">Hold on.</span> <span class="soft">Check first.</span></h1>
-          <p class="hero-sub">Tell us what they said, in your own language. We'll tell you if it's a scam and exactly what to do next.</p>
+          <h1>It sounds like your bank. <span class="soft">Or your son.</span> <span class="mark">Hold on.</span></h1>
+          <p class="hero-sub">Scammers now copy real messages and even voices. Before you pay or share an OTP, tell us what they said. We'll tell you if it's real and exactly what to do.</p>
           <div class="hero-ctas">
             <a class="btn btn-primary btn-lg" href="/check"><i class="ph-bold ph-microphone" aria-hidden="true"></i>Check a message</a>
             <a class="btn btn-ghost btn-lg" href="tel:1930"><i class="ph-bold ph-phone" aria-hidden="true"></i>Already paid? Call 1930</a>
           </div>
         </div>
 
-        <div class="chat reveal" aria-label="Example: a scam SMS and Hold On's answer">
-          <div class="bubble bubble-in">
-            <div class="from"><i class="ph-bold ph-chat-text" aria-hidden="true"></i>VK-SBIUPD · SMS</div>
-            Dear Customer, your SBI account will be BLOCKED today. Update KYC now: <span class="bad-link">sbi-kyc-verify.top</span>
-          </div>
-          <div class="bubble bubble-out">
-            <span class="stamp"><i class="ph-fill ph-warning-octagon" aria-hidden="true"></i>Scam · fake bank</span>
-            <h3>Don't open that link. Your bank never asks for KYC by SMS.</h3>
-            <ol>
-              <li>Don't click, don't reply.</li>
-              <li>Call your bank on the number on your card.</li>
-              <li>Report it to 1930.</li>
-            </ol>
-            <div class="said"><span>Read aloud in Hindi:</span> रुकिए। इस लिंक को मत खोलिए।</div>
+        <div class="phone reveal" role="img" aria-label="A phone showing a fake SBI KYC text message, with a Hold On alert saying it is a scam">
+          <div class="phone-screen" aria-hidden="true">
+            <div class="status"><span>10:42</span><span class="status-icons"><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-battery-high"></i></span></div>
+            <div class="thread-head">
+              <i class="ph-bold ph-arrow-left"></i>
+              <span class="avatar">V</span>
+              <div><b>VK-SBIUPD</b><small>Text message</small></div>
+              <i class="ph-bold ph-dots-three-vertical"></i>
+            </div>
+            <div class="thread">
+              <div class="day">Today · 10:41 am</div>
+              <div class="sms">Dear Customer, your SBI YONO account will be BLOCKED today due to pending KYC. Update PAN immediately: <u>http://sbi-kyc-verify.top/update</u></div>
+              <div class="sms">For help call 7029384156. Ignore if already updated.</div>
+              <div class="sms-time">10:41 am</div>
+            </div>
+            <div class="composer"><span>Text message</span><i class="ph-fill ph-microphone"></i></div>
+
+            <div class="notif">
+              <div class="notif-top"><span class="notif-app"><i class="ph-fill ph-hand-palm"></i></span>Hold On<span class="dot">·</span>now</div>
+              <div class="notif-title"><i class="ph-fill ph-warning-octagon"></i>Scam. This is not SBI.</div>
+              <p>Don't open <b>sbi-kyc-verify.top</b>. SBI never asks for KYC by SMS. Don't call that number.</p>
+              <div class="notif-actions"><span><i class="ph-bold ph-speaker-high"></i>Read aloud</span><span>What to do</span><span>Report</span></div>
+            </div>
           </div>
         </div>
       </div>
