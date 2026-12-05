@@ -28,6 +28,7 @@ from app.models import Analysis, CheckResult
 from app.playbooks import apply_strings, build_plan, narration, plan_strings
 from app.ratelimit import RateLimiter
 from app.sms_feed import feed
+from app.whatsapp import router as whatsapp_router
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("holdon")
@@ -70,6 +71,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Hold On", description="Break the scammer's hook before money or data is lost.", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 limiter = RateLimiter(get_settings().rate_limit_per_minute)
+app.include_router(whatsapp_router)
 
 
 @app.middleware("http")
