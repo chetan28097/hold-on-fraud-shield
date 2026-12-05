@@ -19,6 +19,9 @@ const attached = document.getElementById("attached");
 const errorBox = document.getElementById("error");
 const submit = document.getElementById("submit");
 const resultBox = document.getElementById("result");
+const autoSpeak = document.getElementById("auto-speak");
+autoSpeak.checked = localStorage.getItem("holdon-autospeak") !== "off";
+autoSpeak.addEventListener("change", () => localStorage.setItem("holdon-autospeak", autoSpeak.checked ? "on" : "off"));
 
 const state = { audio: null, audioName: "", image: null };
 let recorder = null;
@@ -42,7 +45,7 @@ function renderAttached() {
 function chip(label, onRemove) {
   return el("span", { class: "chip" }, label,
     el("button", { type: "button", "aria-label": `Remove ${label}`, onclick: () => { onRemove(); renderAttached(); } },
-      el("i", { class: "ph ph-x", "aria-hidden": "true" })));
+      el("i", { class: "ph-bold ph-x", "aria-hidden": "true" })));
 }
 
 audioInput.addEventListener("change", () => {
@@ -90,10 +93,28 @@ document.getElementById("examples").addEventListener("click", (event) => {
   textInput.focus();
 });
 
+const STAGES = [
+  "Listening to the recording",
+  "Reading who they claim to be",
+  "Spotting the pressure tricks",
+  "Preparing your steps",
+  "Translating into your language",
+];
+let stageTimer = null;
+
 function showLoading() {
+  const stage = el("span", { class: "skeleton-stage", text: STAGES[state.audio ? 0 : 1] });
   resultBox.replaceChildren(el("div", { class: "skeleton", "aria-busy": "true" },
-    el("div"), el("div"), el("div", { class: "short" }), el("div"), el("div", { class: "short" }),
-    el("p", { class: "skeleton-note", text: "Reading the message and preparing your steps. Do not pay or share anything meanwhile." })));
+    el("div", { class: "skeleton-head" }),
+    el("div", { class: "skeleton-line" }), el("div", { class: "skeleton-line short" }), el("div", { class: "skeleton-line" }),
+    el("p", { class: "skeleton-note" }, "Do not pay or share any code while we check.", stage)));
+  let index = state.audio ? 0 : 1;
+  const last = languageInput.value === "en-IN" ? STAGES.length - 2 : STAGES.length - 1;
+  clearInterval(stageTimer);
+  stageTimer = setInterval(() => {
+    index = Math.min(index + 1, last);
+    stage.textContent = STAGES[index];
+  }, 3500);
 }
 
 form.addEventListener("submit", async (event) => {
@@ -118,11 +139,13 @@ form.addEventListener("submit", async (event) => {
     const response = await fetch("/api/check", { method: "POST", body: data });
     if (!response.ok) throw new Error(await errorMessage(response));
     const result = await response.json();
-    resultBox.replaceChildren(renderResult(result));
+    resultBox.replaceChildren(renderResult(result, { autoSpeak: autoSpeak.checked }));
+    resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     resultBox.replaceChildren();
     showError(err.message || "Something went wrong. Please try again.");
   } finally {
+    clearInterval(stageTimer);
     submit.disabled = false;
   }
 });

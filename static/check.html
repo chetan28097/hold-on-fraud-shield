@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Check a message | Hold On</title>
   <meta name="description" content="Paste a suspicious message, record a call or upload a screenshot. Get clear steps to stay safe, read aloud in your language.">
-  <meta name="theme-color" content="#0d6b56">
+  <meta name="theme-color" content="#ffcf24">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=JetBrains+Mono:wght@500;700&family=Public+Sans:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
@@ -22,7 +24,7 @@
         <a href="/#how">How it works</a>
         <a href="/live">Live SMS</a>
         <a href="/check" aria-current="page">Check a message</a>
-        <a class="btn btn-ghost" href="tel:1930"><i class="ph ph-phone" aria-hidden="true"></i>Call 1930</a>
+        <a class="btn btn-ghost" href="tel:1930"><i class="ph-bold ph-phone" aria-hidden="true"></i>Call 1930</a>
       </nav>
     </div>
   </header>
@@ -49,15 +51,15 @@
             <option value="gu-IN">ગુજરાતી (Gujarati)</option>
             <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
           </select>
-          <span class="help">We will speak the steps in this language.</span>
+          <label class="toggle"><input type="checkbox" id="auto-speak" checked> Read the steps aloud automatically</label>
         </div>
 
         <div class="field">
           <span class="label">Add a recording or screenshot</span>
           <div class="inputs-row">
-            <button type="button" class="input-btn" id="record-btn"><i class="ph ph-microphone" aria-hidden="true"></i><span>Record voice</span></button>
-            <label class="input-btn" for="audio-file"><i class="ph ph-file-audio" aria-hidden="true"></i><span>Upload call audio</span></label>
-            <label class="input-btn" for="image-file"><i class="ph ph-image" aria-hidden="true"></i><span>Upload screenshot</span></label>
+            <button type="button" class="input-btn" id="record-btn"><i class="ph-bold ph-microphone" aria-hidden="true"></i><span>Record voice</span></button>
+            <label class="input-btn" for="audio-file"><i class="ph-bold ph-file-audio" aria-hidden="true"></i><span>Upload call audio</span></label>
+            <label class="input-btn" for="image-file"><i class="ph-bold ph-image" aria-hidden="true"></i><span>Upload screenshot</span></label>
           </div>
           <input class="sr-only" type="file" id="audio-file" accept=".wav,.mp3,.m4a,.ogg,.aac,.flac,audio/*">
           <input class="sr-only" type="file" id="image-file" accept="image/png,image/jpeg,image/webp">
@@ -81,13 +83,13 @@
           </div>
         </div>
 
-        <button class="btn btn-primary btn-lg" type="submit" id="submit" style="width:100%"><i class="ph ph-shield-check" aria-hidden="true"></i>Check now</button>
+        <button class="btn btn-primary btn-lg" type="submit" id="submit" style="width:100%"><i class="ph-bold ph-shield-check" aria-hidden="true"></i>Check now</button>
         <div class="error hidden" id="error" role="alert"></div>
       </form>
 
       <section id="result" aria-label="Result">
         <div class="empty">
-          <i class="ph ph-hand-palm" aria-hidden="true"></i>
+          <i class="ph-bold ph-hand-palm" aria-hidden="true"></i>
           <h2>Your safety steps will appear here</h2>
           <p>We will tell you if it looks like a scam, why, and exactly what to do next.</p>
         </div>

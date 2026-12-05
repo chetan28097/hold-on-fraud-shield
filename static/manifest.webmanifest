@@ -1,0 +1,10 @@
+{
+  "name": "Hold On: scam check",
+  "short_name": "Hold On",
+  "description": "Pressured to pay? Check the message, call or screenshot and get clear steps in your language.",
+  "start_url": "/check",
+  "display": "standalone",
+  "background_color": "#e9ebe6",
+  "theme_color": "#ffcf24",
+  "icons": [{ "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

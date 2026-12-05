@@ -9,7 +9,16 @@ const STEP_ICONS = {
 };
 const VERDICT_ICONS = { scam: "ph-warning-octagon", suspicious: "ph-warning", likely_safe: "ph-check-circle" };
 const VERDICT_LABELS = { scam: "Scam", suspicious: "Suspicious", likely_safe: "Looks normal" };
-const BUTTON_ICONS = { call: "ph-phone", link: "ph-arrow-square-out", whatsapp: "ph-whatsapp-logo" };
+const SCAM_LABELS = {
+  police_digital_arrest: "fake police",
+  bank_kyc: "fake bank or KYC",
+  courier_parcel: "fake courier",
+  job_investment: "fake job or investment",
+  family_impersonation: "pretending to be family",
+  fake_website_ad: "fake website or ad",
+  other_scam: "warning signs",
+};
+const BUTTON_ICONS ={ call: "ph-phone", link: "ph-arrow-square-out", whatsapp: "ph-whatsapp-logo" };
 const TACTIC_LABELS = {
   authority: "Pretends to be in charge",
   urgency: "Rushes you",
@@ -39,7 +48,7 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-const icon = (name, fill = false) => el("i", { class: `${fill ? "ph-fill" : "ph"} ${name}`, "aria-hidden": "true" });
+const icon = (name, fill = false) => el("i", { class: `${fill ? "ph-fill" : "ph-bold"} ${name}`, "aria-hidden": "true" });
 
 let currentAudio = null;
 
@@ -122,23 +131,39 @@ function renderStep(step, plan) {
   return item;
 }
 
-export function renderResult(result) {
+function renderLinks(links) {
+  const flagged = (links || []).filter((l) => l.risk !== "ok");
+  if (!flagged.length) return null;
+  return el("div", { class: "links" },
+    el("h3", { text: "Links in this message" }),
+    flagged.map((l) => el("div", { class: `link-row ${l.risk}` },
+      el("strong", { text: l.risk === "danger" ? "Do not open this link" : "Be careful with this link" }),
+      el("code", { text: l.domain }),
+      el("span", { class: "help", text: l.reasons.join(" ") }))));
+}
+
+export function renderResult(result, { autoSpeak = false } = {}) {
   const { analysis, plan } = result;
   const verdict = analysis.verdict;
   const meta = analysis.claimed_identity ? `Pretending to be: ${analysis.claimed_identity}` : analysis.summary;
+  const kicker = verdict === "likely_safe" ? VERDICT_LABELS[verdict] : `${VERDICT_LABELS[verdict]}: ${SCAM_LABELS[analysis.scam_type] || "warning signs"}`;
   const card = el("article", { class: "plan-card", "aria-live": "polite" },
     el("div", { class: `verdict ${verdict}` },
       icon(VERDICT_ICONS[verdict], true),
       el("div", {},
+        el("span", { class: "verdict-kicker", text: kicker }),
         el("div", { class: "verdict-title", text: plan.headline }),
         el("div", { class: "verdict-meta", text: meta }))));
 
-  const speakButton = el("button", { class: "btn btn-primary", type: "button" }, icon("ph-speaker-high"), "Read aloud");
+  const speakButton = el("button", { class: "btn btn-ink", type: "button" }, icon("ph-speaker-high"), "Read aloud");
   speakButton.addEventListener("click", () => speak(result.narration, result.language, speakButton));
   card.append(el("div", { class: "speak-bar" }, speakButton,
     el("span", { class: "help", text: analysis.summary })));
 
   card.append(el("ol", { class: "steps" }, plan.steps.map((s) => renderStep(s, plan))));
+  const links = renderLinks(result.links);
+  if (links) card.append(links);
+  if (autoSpeak) setTimeout(() => speak(result.narration, result.language, speakButton), 300);
 
   if (analysis.tactics?.length) {
     card.append(el("div", { class: "evidence" },

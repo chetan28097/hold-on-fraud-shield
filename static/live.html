@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Live SMS checks | Hold On</title>
   <meta name="description" content="Scam SMS checked the moment they arrive on a phone, with a clear action plan.">
-  <meta name="theme-color" content="#0d6b56">
+  <meta name="theme-color" content="#ffcf24">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=JetBrains+Mono:wght@500;700&family=Public+Sans:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
@@ -36,11 +38,11 @@
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;gap:1rem;flex-wrap:wrap">
           <span class="live-indicator" id="live-status">Listening for new SMS</span>
-          <button class="btn btn-ghost" type="button" id="demo-btn"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Send a sample SMS</button>
+          <button class="btn btn-ghost" type="button" id="demo-btn"><i class="ph-bold ph-paper-plane-tilt" aria-hidden="true"></i>Send a sample SMS</button>
         </div>
         <div class="feed" id="feed">
           <div class="empty">
-            <i class="ph ph-chat-centered-text" aria-hidden="true"></i>
+            <i class="ph-bold ph-chat-centered-text" aria-hidden="true"></i>
             <h2>No SMS yet</h2>
             <p>Send a sample SMS, or connect a phone using the steps below.</p>
           </div>
@@ -61,7 +63,7 @@
 
       <section id="detail" aria-label="Selected SMS">
         <div class="empty">
-          <i class="ph ph-shield-check" aria-hidden="true"></i>
+          <i class="ph-bold ph-shield-check" aria-hidden="true"></i>
           <h2>Pick an SMS to see what to do</h2>
           <p>Each check comes with a full action plan you can read aloud.</p>
         </div>
