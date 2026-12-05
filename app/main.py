@@ -34,7 +34,7 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("holdon")
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
-PAGES = {"/": "index.html", "/check": "check.html", "/live": "live.html"}
+PAGES = {"/": "index.html", "/check": "check.html"}
 
 async def translate_plan_strings(strings: list[str], damage_count: int, language: str) -> list[str]:
     """Translate the scam-specific part and the shared 'already did' part in parallel.

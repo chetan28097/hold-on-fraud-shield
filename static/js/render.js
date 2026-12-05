@@ -1,4 +1,4 @@
-// Shared rendering for results and the live SMS feed. All user and AI text goes through textContent.
+// Shared rendering for results and the SMS feed items. All user and AI text goes through textContent.
 
 const STEP_ICONS = {
   stop: "ph-phone-x",

@@ -167,8 +167,9 @@ def test_rate_limit_returns_429(client):
 
 
 def test_pages_and_health(client):
-    for path in ("/", "/check", "/live"):
+    for path in ("/", "/check"):
         assert client.get(path).status_code == 200
+    assert client.get("/live").status_code == 404
     health = client.get("/api/health").json()
     assert health["ok"] is True
     assert client.get("/").headers["x-frame-options"] == "DENY"

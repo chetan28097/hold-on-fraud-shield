@@ -51,7 +51,7 @@ Scam types with dedicated plans: fake police, CBI and digital arrest; bank and K
 ## Architecture
 
 ```
-Browser (landing, /check, /live)
+Browser (landing, /check)
    │  text / screenshot / WAV recording
    ▼
 FastAPI (app/main.py)
@@ -91,12 +91,12 @@ pytest -q
 
 Tests mock Gemini and Gnani and cover the action plans, translation mapping, input validation, the webhook token, the live feed, rate limiting and the pages.
 
-## Connect a phone for live SMS (Android)
+## Forward SMS from a phone (Android, optional)
 
 1. Install MacroDroid. Trigger: **SMS Received**.
 2. Action: **HTTP Request**, POST to `https://<your-deployment>/api/sms?token=<SMS_WEBHOOK_TOKEN>`.
 3. JSON body: `{"from": "[sms_number]", "text": "[sms_message]"}`.
-4. New SMS appear on `/live` within seconds, with the action plan.
+4. Each SMS is checked as it arrives (`GET /api/sms/feed` returns the results). The live page is paused for now.
 
 ## API
 
