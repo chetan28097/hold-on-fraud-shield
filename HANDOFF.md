@@ -1,6 +1,6 @@
 # Hold On: handoff for other sessions
 
-Read this before touching the repo. Last updated 2026-12-05 ~13:45 IST (WhatsApp section rewritten).
+Read this before touching the repo. Last updated 2026-12-05 (main session: Report Kit, language fixes, live page removed, WhatsApp button).
 
 ## Context
 
@@ -11,11 +11,12 @@ Read this before touching the repo. Last updated 2026-12-05 ~13:45 IST (WhatsApp
 
 ## The product
 
-**Hold On**: we chose **the hook**. A person being pressured pastes the message, records what the caller says, uploads a screenshot, or has SMS forwarded live from their phone. We return:
+**Hold On**: we chose **the hook**. A person being pressured pastes the message, speaks what the caller said, uploads a screenshot or call recording, or forwards it to the WhatsApp bot. We return:
 
 1. Verdict + who the scammer pretends to be + each pressure trick with the exact quote as evidence.
 2. A fixed five-step action plan: **Stop** (with a sentence to say), **Check the truth**, **Protect yourself** ("I already shared an OTP / paid / installed an app" with recovery steps), **Tell someone you trust** (WhatsApp prefilled), **Report** (Chakshu, 1930, cybercrime.gov.in).
 3. Everything translated into the user's language (10 Indian languages) and read aloud (Gnani TTS).
+4. **Report Kit** (`app/report.py`, `static/js/report.js`): asks "Did you send any money?", takes amount / UTR / bank by voice or typing (`/api/report/details`, Gemini extracts), then gives cybercrime.gov.in fields in portal order with Copy buttons, a bank fraud email opened in the user's own mail app (mailto, no To address), and a fact sheet for the 1930 call. We never submit or store anything: the portal needs the victim's OTP + CAPTCHA.
 
 Key product decision: **we do not detect AI voices/faces.** We break the hook and push verification with the real person/institution. **Safety advice is human-written** (`app/playbooks.py`); the model only classifies and extracts evidence.
 
@@ -32,11 +33,14 @@ app/
   speech.py     Gnani Vachana STT (/stt/v3, prisma-v3.0) and TTS (/api/v1/tts/inference, timbre-v3.0)
   playbooks.py  Human-written action plans per scam type; build_plan(), plan_strings()/apply_strings() for translation, narration()
   models.py     Pydantic models: Analysis, Tactic, ActionPlan, ActionStep, ActionButton, DamageFix, CheckResult
-  sms_feed.py   In-memory live SMS feed (last 25, numbers masked)
+  report.py     Report Kit builder (portal fields, bank email, evidence) and PaymentDetails
+  scripts.py    Checks translated text is in the right script (retry, else English)
+  whatsapp.py   WhatsApp bot (Vonage sandbox)
+  sms_feed.py   In-memory SMS feed (last 25, numbers masked); the /live page was removed, API kept
   ratelimit.py  Per-client sliding window limiter
   config.py     Settings from env, supported languages, size limits
-static/         index.html (landing), check.html, live.html, css/app.css, js/*.js (ES modules)
-tests/test_api.py  20 tests, Gemini/Gnani mocked
+static/         index.html (landing), check.html, css/app.css, js/*.js (ES modules)
+tests/          test_api, test_report, test_languages, test_whatsapp (Gemini/Gnani/Vonage mocked)
 render.yaml     Render blueprint
 ```
 
@@ -61,7 +65,9 @@ Language codes: `en-IN hi-IN kn-IN ta-IN te-IN ml-IN mr-IN bn-IN gu-IN pa-IN`.
 | POST | /api/speak | JSON {text, language} -> audio/wav, or 204 = use browser voice |
 | POST | /api/sms | MacroDroid webhook. JSON {"from": "...", "text": "..."}; token via `?token=` or header `X-Webhook-Token` |
 | POST | /api/sms/demo | JSON {sender, text}; pushes a sample into the feed (no token) |
-| GET | /api/sms/feed?since= | live feed |
+| GET | /api/sms/feed?since= | SMS feed (no page uses it now) |
+| POST | /api/report | JSON {analysis, message, details} -> Report Kit. No AI call |
+| POST | /api/report/details | multipart text/audio/language -> {details: amount, transaction_id, when, bank, method, scammer_account} |
 | GET | /api/health | {ok, gemini, gnani} |
 | POST | /api/whatsapp | Vonage inbound webhook (JSON, HS256 JWT signed). Answers 200 at once, replies in background |
 | POST | /api/whatsapp/status | Vonage delivery receipts; accepted and ignored |
@@ -84,12 +90,11 @@ On Windows print Unicode with `PYTHONIOENCODING=utf-8`.
 
 ## Status
 
-- Done: backend, three pages, Gnani + Gemini wired and tested live, WhatsApp bot (Vonage) with tests. 54 tests passing at last run.
-- **Not pushed yet, no git remote.** Owner runs (or approves the agent running): `gh repo create hold-on-fraud-shield --public --source=. --remote=origin --push` (GitHub user `chetan28097`). `.env` is git-ignored.
-- **Not deployed yet**: Render Blueprint from the repo, then add every env var listed above in Render. Render auto-deploys on each push to `main` (2-5 min on free plan; free plan sleeps after ~15 min idle, first hit ~50 s, so open the site before the pitch; a redeploy wipes the in-memory /live feed, so do not push right before presenting).
-- **Uncommitted work from the main session** at 13:45: `app/analyzer.py`, `app/speech.py`, `app/scripts.py`, `tests/test_languages.py`. Only committed work is pushed/deployed.
-- **Voice input/output not yet verified end to end** after the latest changes (owner asked for this; still open).
-- In progress in the main session: UI redesign (static/ only) and product improvements.
+- Done: backend, landing + check pages (Anek type, indigo/marigold), voice in/out, Report Kit, WhatsApp bot, WhatsApp buttons. Live SMS page removed.
+- Verified end to end in all 10 languages: text check, translation (script-checked), Gnani read-aloud, and spoken scam -> Gnani STT -> scam verdict. Long WAV recordings are split into 28 s pieces for Gnani's 30 s limit.
+- All work is committed locally. **Not pushed yet, no git remote.** Owner runs: `gh repo create hold-on-fraud-shield --public --source=. --remote=origin --push`. `.env` is git-ignored.
+- **Not deployed yet**: Render Blueprint from the repo, then add every env var listed above. Render auto-deploys on each push to `main` (2-5 min on free plan; free plan sleeps after ~15 min idle, first hit ~50 s, so open the site before the pitch and do not push right before presenting).
+- Local dev on Windows: `uvicorn --reload` sometimes hangs mid-reload; restart without `--reload` if changes do not show.
 
 ## Work split across sessions (avoid edit conflicts)
 
@@ -104,7 +109,7 @@ Pull/rebase before committing. Commit in small logical commits (feat/fix/docs/te
 ## WhatsApp: what exists and what is left
 
 **Built and committed** (`1cb5542`, `95431ed`): `app/whatsapp.py` + `tests/test_whatsapp.py`, one `include_router` line in `main.py`.
-Provider is the **Vonage Messages API Sandbox** (basic auth with API key/secret, endpoint `https://messages-sandbox.nexmo.com/v1/messages`, sandbox number `14157386102`, passphrase `Join test words`).
+Provider is the **Vonage Messages API Sandbox** (basic auth with API key/secret, endpoint `https://messages-sandbox.nexmo.com/v1/messages`, sandbox number `14157386102`, passphrase on the Vonage sandbox page; set it as `VONAGE_SANDBOX_PASSPHRASE`, never write it in the repo).
 
 - Inbound: Vonage POSTs JSON to `/api/whatsapp`. Auth = HS256 JWT in `Authorization: Bearer` signed with `VONAGE_SIGNATURE_SECRET`, `payload_hash` checked against the body (optional fallback: `?token=` matching `WHATSAPP_WEBHOOK_TOKEN`). Duplicate `message_uuid`s are dropped.
 - Flow: answer 200 immediately -> send "checking" -> `run_check` in background -> one reply (verdict, who they pretend to be, tricks with quotes, 5 steps). Text, voice note (`audio.url` -> `speech.transcribe`), screenshot (`image.url`, caption used as text). Commands: `hi`/`help`/`join ...` -> welcome; `hindi`, `kannada`... -> reply language; `already paid` -> recovery steps. Results go to `/live` with `source="whatsapp"`.
@@ -114,19 +119,19 @@ Provider is the **Vonage Messages API Sandbox** (basic auth with API key/secret,
 - No voice-note replies: WhatsApp does not accept the WAV that Gnani returns.
 
 **To go live (in order):**
-1. Owner joins the sandbox from their phone (send `Join test words` to +1 415 738 6102). Dashboard showed 0 joined at 13:45.
+1. Owner joins the sandbox from their phone (send the passphrase from the sandbox page to +1 415 738 6102).
 2. Push to GitHub, deploy on Render, add the 4 `VONAGE_*` vars in Render.
 3. dashboard.vonage.com -> Messaging -> Sandbox -> Webhooks: Inbound `https://<render-url>/api/whatsapp`, Status `https://<render-url>/api/whatsapp/status`, Save.
 4. Send a scam message from the joined phone; check the reply and the logged field names.
-5. Frontend (main session owns `static/`): add a "Check on WhatsApp" button that fetches `/api/whatsapp/link` and opens `url`.
+5. Done: "Check on WhatsApp" buttons on the landing and check pages (`static/js/whatsapp-link.js`) appear only when `/api/whatsapp/link` says available.
 
 **Meta (official) backup, Samrat Innovations portfolio:**
-- App **"hacktober"** (ID [app id], shared with two other people who have full access) has test number **[test number]** (Phone Number ID [phone number id], WABA [account id], status Approved). A template test message was **delivered** to the owner's phone at 13:34; screenshot it for a backup slide (crop the access token).
+- A Meta test app with an approved test number exists (IDs kept out of the repo; see the Meta dashboard). A template test message was **delivered** to the owner's phone; screenshot it for a backup slide (crop the access token).
 - Sending works; receiving does not yet: the app is **unpublished** (needs a privacy policy URL) and the bot has no Meta webhook code. Stage 2 after Render is live: add a Meta adapter (GET `hub.challenge` verify, `X-Hub-Signature-256` with app secret, Graph `/{phone-id}/messages` send), a `/privacy` page, publish the app, set its webhook. Test numbers only reach 5 manually verified recipients, so this is a backup, not the jury path.
 - The temporary access token generated at ~13:30 expires after 24 h.
 
 **Dead ends (do not retry today):**
-- **Gombey portfolio** (the "quad" app, ID [app id]): Meta disabled both its WhatsApp accounts (the new one and the test one) under the Commerce Policy. A review can be requested; it takes days. No real number is attached to it.
+- **The other Meta portfolio**: Meta disabled both its WhatsApp accounts (the new one and the test one) under the Commerce Policy. A review can be requested; it takes days. No real number is attached to it.
 - **Twilio**: the new trial console only allows one verified tester at a time and hides webhook settings behind a paid upgrade.
 - **Samrat Innovations** business verification was rejected, so a public (non-test) Meta number is not possible there either.
 
@@ -134,8 +139,8 @@ Pitch line: "Hold On is on WhatsApp: the bot runs on our sandbox today, the offi
 
 ## MacroDroid setup
 
-Trigger **SMS Received** (for the demo, restrict to the friend's number so real OTPs are never forwarded). Action **HTTP Request** POST `https://<render-url>/api/sms?token=<SMS_WEBHOOK_TOKEN>`, content type JSON, body `{"from": "[sms_number]", "text": "[sms_message]"}` (insert the magic-text variables via MacroDroid's picker). Allow background running and disable battery optimisation. Test with a friend's SMS and watch `/live`.
+Trigger **SMS Received** (for the demo, restrict to the friend's number so real OTPs are never forwarded). Action **HTTP Request** POST `https://<render-url>/api/sms?token=<SMS_WEBHOOK_TOKEN>`, content type JSON, body `{"from": "[sms_number]", "text": "[sms_message]"}` (insert the magic-text variables via MacroDroid's picker). Allow background running and disable battery optimisation. Results land in `GET /api/sms/feed` (the /live page was removed for now).
 
 ## Pitch notes
 
-Problem → "we don't guess if the voice is AI, we break the hook" → live SMS from a friend's phone appears on /live with voice → Hindi digital-arrest recording → cloned-voice family example with WhatsApp check → what's next (Android app, banks triggering the check on big payments, scam network graph).
+Problem → "we don't guess if the voice is AI, we break the hook" → Hindi digital-arrest call spoken into /check, answer read aloud in Hindi → cloned-voice family example with the WhatsApp check → "already paid" Report Kit (spoken details become a bank email and cybercrime form in seconds) → same check on WhatsApp → what's next (Android app, banks triggering the check on big payments, scam network graph).
