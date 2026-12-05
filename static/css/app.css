@@ -347,3 +347,14 @@ textarea::placeholder { color: #75777f; opacity: 1; }
 .copy:hover { background: var(--neel); color: #fff; }
 .step-actions .copy { padding: .6rem 1.1rem; font-size: .98rem; }
 .kit-evidence { margin: 0; padding: 1rem; border-radius: 14px; background: var(--paper); font: 500 .95rem/1.5 var(--font); white-space: pre-wrap; max-height: 320px; overflow: auto; }
+
+/* ---------- WhatsApp bot link ---------- */
+.wa-line { margin-top: 1.2rem; display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; color: var(--muted); font-weight: 550; }
+.wa-line i { color: #1fa855; font-size: 1.35rem; }
+.wa-line a { color: var(--ink); font-weight: 650; text-underline-offset: 4px; }
+.wa-card { margin-top: 1rem; display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; padding: 1.1rem 1.3rem; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); text-decoration: none; border: 2px solid transparent; transition: border-color .15s; }
+.wa-card:hover { border-color: #1fa855; }
+.wa-card > i:first-child { font-size: 2.2rem; color: #1fa855; }
+.wa-card strong { display: block; font-size: 1.15rem; }
+.wa-card small { display: block; color: var(--muted); font-size: .97rem; line-height: 1.35; margin-top: .1rem; }
+.wa-card > i:last-child { font-size: 1.4rem; color: var(--muted); }
