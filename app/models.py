@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.links import LinkCheck
+
 ScamType = Literal[
     "police_digital_arrest",
     "bank_kyc",
@@ -105,3 +107,4 @@ class CheckResult(BaseModel):
     transcript: str = ""
     speech_provider: str = ""
     narration: str = ""
+    links: list[LinkCheck] = Field(default_factory=list)

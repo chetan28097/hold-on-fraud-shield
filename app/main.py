@@ -23,7 +23,8 @@ from app.config import (
     SUPPORTED_LANGUAGES,
     get_settings,
 )
-from app.models import CheckResult
+from app.links import LinkCheck, inspect_all
+from app.models import Analysis, CheckResult
 from app.playbooks import apply_strings, build_plan, narration, plan_strings
 from app.ratelimit import RateLimiter
 from app.sms_feed import feed
@@ -50,7 +51,6 @@ def _damage_count(plan) -> int:
 
 async def _prewarm_translations() -> None:
     """Translate the shared recovery steps for every language at startup."""
-    from app.models import Analysis
     sample = build_plan(Analysis(verdict="scam", scam_type="other_scam", claimed_identity="", channel="unknown", summary=""))
     strings = plan_strings(sample)
     tail = strings[-_damage_count(sample):]
@@ -103,14 +103,23 @@ async def run_check(text: str, language: str, image: tuple[bytes, str] | None = 
     except analyzer.AnalyzerError as exc:
         log.error("Analysis failed: %s", exc)
         raise HTTPException(status_code=502, detail="We could not check this right now. If someone is asking for money or an OTP, do not send it. Call 1930 for help.") from exc
+    links = inspect_all(f"{text} {analysis.extracted_text}", analysis.links)
+    analysis = escalate_for_links(analysis, links)
     plan = build_plan(analysis)
     if language != "en-IN":
         translated = await translate_plan_strings(plan_strings(plan), _damage_count(plan), language)
         plan = apply_strings(plan, translated)
     return CheckResult(
         analysis=analysis, plan=plan, language=language,
-        transcript=transcript, speech_provider=provider, narration=narration(plan),
+        transcript=transcript, speech_provider=provider, narration=narration(plan), links=links,
     )
+
+
+def escalate_for_links(analysis: Analysis, links: list[LinkCheck]) -> Analysis:
+    """A deterministic red flag on a link never lets the verdict stay 'likely safe'."""
+    if analysis.verdict == "likely_safe" and any(link.risk == "danger" for link in links):
+        return analysis.model_copy(update={"verdict": "suspicious", "scam_type": "fake_website_ad"})
+    return analysis
 
 
 @app.get("/api/health")

@@ -172,3 +172,40 @@ def test_pages_and_health(client):
     health = client.get("/api/health").json()
     assert health["ok"] is True
     assert client.get("/").headers["x-frame-options"] == "DENY"
+
+
+# --- Link inspection -------------------------------------------------------
+
+from app.links import inspect, inspect_all, registrable_domain  # noqa: E402
+
+
+def test_lookalike_bank_domain_is_danger():
+    check = inspect("http://sbi-kyc-update.top/verify")
+    assert check.risk == "danger"
+    assert any("official" in r for r in check.reasons)
+
+
+def test_official_bank_domain_is_ok():
+    assert inspect("https://www.onlinesbi.sbi.co.in/").risk == "ok" or inspect("https://sbi.co.in").risk == "ok"
+    assert inspect("https://www.hdfcbank.com/personal").risk == "ok"
+
+
+def test_shortener_and_ip_links_are_flagged():
+    assert inspect("https://bit.ly/3abc").risk == "caution"
+    assert inspect("http://192.168.4.20/login").risk == "danger"
+
+
+def test_registrable_domain_handles_indian_suffixes():
+    assert registrable_domain("www.onlinesbi.sbi.co.in") == "sbi.co.in"
+    assert registrable_domain("pay.indiapost.gov.in") == "indiapost.gov.in"
+
+
+def test_links_found_in_plain_text_without_scheme():
+    found = inspect_all("Update now: sbi-kyc-verify.top/update or call us")
+    assert found and found[0].domain == "sbi-kyc-verify.top"
+
+
+def test_dangerous_link_escalates_safe_verdict(client):
+    body = client.post("/api/check", data={"text": "hello visit http://hdfc-rewards.xyz/claim"}).json()
+    assert body["analysis"]["verdict"] == "suspicious"
+    assert body["links"][0]["risk"] == "danger"
