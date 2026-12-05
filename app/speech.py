@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import httpx
@@ -24,6 +25,11 @@ AUDIO_MIME = {
     "flac": "audio/flac",
 }
 TTS_MAX_CHARS = 2000
+# Gnani allows one active request per key, so calls are queued.
+_gnani_lock = asyncio.Lock()
+# (model, voice) attempts in order. Gnani TTS sometimes returns 500 "No audio generated"; a retry usually works.
+TTS_ATTEMPTS = (("timbre-v3.0", None), ("timbre-v3.0", None), ("timbre-v2.5", "Nalini"))
+RETRY_DELAY_SECONDS = 0.6
 
 
 async def _gnani_stt(audio: bytes, extension: str, language_code: str) -> str:
@@ -33,7 +39,7 @@ async def _gnani_stt(audio: bytes, extension: str, language_code: str) -> str:
     lang = language_code if language_code in SUPPORTED_LANGUAGES else "indic-auto"
     if lang == "en-IN":
         lang = "en-IN,hi-IN"  # Indian English calls are often mixed with Hindi
-    async with httpx.AsyncClient(timeout=45) as client:
+    async with _gnani_lock, httpx.AsyncClient(timeout=45) as client:
         response = await client.post(
             GNANI_BASE + GNANI_STT_PATH,
             headers={"X-API-Key-ID": key},
@@ -64,24 +70,27 @@ async def synthesize(text: str, language_code: str) -> bytes | None:
     if not settings.gnani_api_key or not text.strip():
         return None
     language = language_code if language_code in SUPPORTED_LANGUAGES else "en-IN"
-    payload = {
-        "text": text[:TTS_MAX_CHARS],
-        "voice": settings.gnani_tts_voice,
-        "model": "timbre-v3.0",
-        "language": language,
-        "audio_config": {"sample_rate": 24000, "container": "wav"},
-    }
-    try:
-        async with httpx.AsyncClient(timeout=45) as client:
-            response = await client.post(
-                GNANI_BASE + GNANI_TTS_PATH,
-                headers={"X-API-Key-ID": settings.gnani_api_key},
-                json=payload,
-            )
-    except httpx.HTTPError as exc:
-        log.warning("Gnani TTS failed: %s", exc)
-        return None
-    if response.status_code != 200 or not response.content:
-        log.warning("Gnani TTS returned %s: %s", response.status_code, response.text[:300])
-        return None
-    return response.content
+    async with _gnani_lock, httpx.AsyncClient(timeout=45) as client:
+        for attempt, (model, voice) in enumerate(TTS_ATTEMPTS):
+            if attempt:
+                await asyncio.sleep(RETRY_DELAY_SECONDS)
+            payload = {
+                "text": text[:TTS_MAX_CHARS],
+                "voice": voice or settings.gnani_tts_voice,
+                "model": model,
+                "language": language,
+                "audio_config": {"sample_rate": 24000, "container": "wav"},
+            }
+            try:
+                response = await client.post(
+                    GNANI_BASE + GNANI_TTS_PATH,
+                    headers={"X-API-Key-ID": settings.gnani_api_key},
+                    json=payload,
+                )
+            except httpx.HTTPError as exc:
+                log.warning("Gnani TTS attempt %s failed: %s", attempt + 1, exc)
+                continue
+            if response.status_code == 200 and response.content:
+                return response.content
+            log.warning("Gnani TTS attempt %s returned %s: %s", attempt + 1, response.status_code, response.text[:200])
+    return None
