@@ -1,6 +1,6 @@
 # Hold On: handoff for other sessions
 
-Read this before touching the repo. Last updated 2026-12-05 ~12:00 IST.
+Read this before touching the repo. Last updated 2026-12-05 ~13:45 IST (WhatsApp section rewritten).
 
 ## Context
 
@@ -63,10 +63,13 @@ Language codes: `en-IN hi-IN kn-IN ta-IN te-IN ml-IN mr-IN bn-IN gu-IN pa-IN`.
 | POST | /api/sms/demo | JSON {sender, text}; pushes a sample into the feed (no token) |
 | GET | /api/sms/feed?since= | live feed |
 | GET | /api/health | {ok, gemini, gnani} |
+| POST | /api/whatsapp | Vonage inbound webhook (JSON, HS256 JWT signed). Answers 200 at once, replies in background |
+| POST | /api/whatsapp/status | Vonage delivery receipts; accepted and ignored |
+| GET | /api/whatsapp/link | `{available, url, number, join_message}`: wa.me link with the sandbox passphrase prefilled, for a "Check on WhatsApp" button |
 
 ### Env vars (`.env` locally, Render dashboard in prod; never commit)
 
-`GEMINI_API_KEY`, `GNANI_API_KEY`, `SMS_WEBHOOK_TOKEN` (Render generates it), optional `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, fastest; `gemini-3.8-flash` was ~30 s so avoid), `GEMINI_FALLBACK_MODEL` (`gemini-3.5-flash`), `GNANI_TTS_VOICE` (`Shivani`), `RATE_LIMIT_PER_MINUTE`.
+`GEMINI_API_KEY`, `GNANI_API_KEY`, `SMS_WEBHOOK_TOKEN` (Render generates it), WhatsApp: `VONAGE_API_KEY`, `VONAGE_API_SECRET`, `VONAGE_SIGNATURE_SECRET`, `VONAGE_SANDBOX_PASSPHRASE` (all four already in local `.env`; must be added in Render too), optional `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, fastest; `gemini-3.8-flash` was ~30 s so avoid), `GEMINI_FALLBACK_MODEL` (`gemini-3.5-flash`), `GNANI_TTS_VOICE` (`Shivani`), `RATE_LIMIT_PER_MINUTE`.
 
 Facts verified live: Gnani auth header `X-API-Key-ID: <key>`; STT returns `{"transcript": ...}`; TTS returns raw WAV bytes. Gnani does not accept WEBM, so the browser records 16 kHz WAV (`static/js/recorder.js`). `gemini-2.5-*` models are no longer available to this key. Gemini 3.x flash-lite needs `thinking_level="minimal"`; 3.x flash supports `"low"`, not `"minimal"`.
 
@@ -81,9 +84,11 @@ On Windows print Unicode with `PYTHONIOENCODING=utf-8`.
 
 ## Status
 
-- Done: backend, three pages, Gnani + Gemini wired and tested live, 20 tests passing, 4 local commits.
-- **Not pushed yet**: the agent's `gh repo create` was blocked by permissions. Owner runs: `gh repo create hold-on-fraud-shield --public --source=. --remote=origin --push` (GitHub user `chetan28097`).
-- **Not deployed yet**: Render Blueprint from the repo, add GEMINI_API_KEY and GNANI_API_KEY in Render.
+- Done: backend, three pages, Gnani + Gemini wired and tested live, WhatsApp bot (Vonage) with tests. 54 tests passing at last run.
+- **Not pushed yet, no git remote.** Owner runs (or approves the agent running): `gh repo create hold-on-fraud-shield --public --source=. --remote=origin --push` (GitHub user `chetan28097`). `.env` is git-ignored.
+- **Not deployed yet**: Render Blueprint from the repo, then add every env var listed above in Render. Render auto-deploys on each push to `main` (2-5 min on free plan; free plan sleeps after ~15 min idle, first hit ~50 s, so open the site before the pitch; a redeploy wipes the in-memory /live feed, so do not push right before presenting).
+- **Uncommitted work from the main session** at 13:45: `app/analyzer.py`, `app/speech.py`, `app/scripts.py`, `tests/test_languages.py`. Only committed work is pushed/deployed.
+- **Voice input/output not yet verified end to end** after the latest changes (owner asked for this; still open).
 - In progress in the main session: UI redesign (static/ only) and product improvements.
 
 ## Work split across sessions (avoid edit conflicts)
@@ -96,15 +101,36 @@ On Windows print Unicode with `PYTHONIOENCODING=utf-8`.
 
 Pull/rebase before committing. Commit in small logical commits (feat/fix/docs/test). **Never add Claude as author or co-author, no "Generated with Claude" lines.**
 
-## WhatsApp agent: suggested design
+## WhatsApp: what exists and what is left
 
-- Meta WhatsApp Cloud API (test number allows up to 5 verified recipients; fine for demo) or Twilio WhatsApp sandbox (faster to set up).
-- `GET /api/whatsapp/webhook` verification (hub.challenge with `WHATSAPP_VERIFY_TOKEN`), `POST` for messages. Verify `X-Hub-Signature-256` with the app secret.
-- Text message -> `run_check(text, lang)`; voice note (OGG/Opus) -> download media -> `speech.transcribe(bytes, "ogg", lang)` (Gnani accepts OGG) -> `run_check`; image -> `run_check("", lang, image=(bytes, mime))`.
-- Reply: headline + the five steps as short text; optionally a TTS voice note via `speech.synthesize`. Respond 200 to Meta fast and process in a background task (checks take 8-20 s).
-- Language: a simple command like "language hindi", stored per sender in memory.
-- Feature idea that matches the product: **family check**. User says "my son Rohan called asking for money"; the bot messages the saved family contact "Did you just ask for money?" with Yes/No buttons and reports back. Requires template messages outside the 24 h window.
-- Feed WhatsApp checks into `sms_feed.feed.add(...)` with `source="whatsapp"` so they show on /live.
+**Built and committed** (`1cb5542`, `95431ed`): `app/whatsapp.py` + `tests/test_whatsapp.py`, one `include_router` line in `main.py`.
+Provider is the **Vonage Messages API Sandbox** (basic auth with API key/secret, endpoint `https://messages-sandbox.nexmo.com/v1/messages`, sandbox number `14157386102`, passphrase `Join test words`).
+
+- Inbound: Vonage POSTs JSON to `/api/whatsapp`. Auth = HS256 JWT in `Authorization: Bearer` signed with `VONAGE_SIGNATURE_SECRET`, `payload_hash` checked against the body (optional fallback: `?token=` matching `WHATSAPP_WEBHOOK_TOKEN`). Duplicate `message_uuid`s are dropped.
+- Flow: answer 200 immediately -> send "checking" -> `run_check` in background -> one reply (verdict, who they pretend to be, tricks with quotes, 5 steps). Text, voice note (`audio.url` -> `speech.transcribe`), screenshot (`image.url`, caption used as text). Commands: `hi`/`help`/`join ...` -> welcome; `hindi`, `kannada`... -> reply language; `already paid` -> recovery steps. Results go to `/live` with `source="whatsapp"`.
+- Media downloads only from Vonage/WhatsApp/AWS hosts (no credentials needed, URLs valid 48 h).
+- **Unverified assumption:** Vonage does not document the WhatsApp inbound field names. Parsing assumes `from`, `message_uuid`, `message_type`, `text`, `image.url`/`audio.url`. The webhook logs the field names of each real message (`WhatsApp inbound fields: [...]` in Render logs): check them on the first live message.
+- Sandbox limits: **100 messages/month**, 1 msg/s. Each check uses 2 (ack + result), so ~50 checks. Every person must send the passphrase once before the bot can talk to them (the wa.me link prefills it; they tap Send). Official docs state no cap on joined numbers; some third-party tutorials say 5. Unproven either way.
+- No voice-note replies: WhatsApp does not accept the WAV that Gnani returns.
+
+**To go live (in order):**
+1. Owner joins the sandbox from their phone (send `Join test words` to +1 415 738 6102). Dashboard showed 0 joined at 13:45.
+2. Push to GitHub, deploy on Render, add the 4 `VONAGE_*` vars in Render.
+3. dashboard.vonage.com -> Messaging -> Sandbox -> Webhooks: Inbound `https://<render-url>/api/whatsapp`, Status `https://<render-url>/api/whatsapp/status`, Save.
+4. Send a scam message from the joined phone; check the reply and the logged field names.
+5. Frontend (main session owns `static/`): add a "Check on WhatsApp" button that fetches `/api/whatsapp/link` and opens `url`.
+
+**Meta (official) backup, Samrat Innovations portfolio:**
+- App **"hacktober"** (ID [app id], shared with two other people who have full access) has test number **[test number]** (Phone Number ID [phone number id], WABA [account id], status Approved). A template test message was **delivered** to the owner's phone at 13:34; screenshot it for a backup slide (crop the access token).
+- Sending works; receiving does not yet: the app is **unpublished** (needs a privacy policy URL) and the bot has no Meta webhook code. Stage 2 after Render is live: add a Meta adapter (GET `hub.challenge` verify, `X-Hub-Signature-256` with app secret, Graph `/{phone-id}/messages` send), a `/privacy` page, publish the app, set its webhook. Test numbers only reach 5 manually verified recipients, so this is a backup, not the jury path.
+- The temporary access token generated at ~13:30 expires after 24 h.
+
+**Dead ends (do not retry today):**
+- **Gombey portfolio** (the "quad" app, ID [app id]): Meta disabled both its WhatsApp accounts (the new one and the test one) under the Commerce Policy. A review can be requested; it takes days. No real number is attached to it.
+- **Twilio**: the new trial console only allows one verified tester at a time and hides webhook settings behind a paid upgrade.
+- **Samrat Innovations** business verification was rejected, so a public (non-test) Meta number is not possible there either.
+
+Pitch line: "Hold On is on WhatsApp: the bot runs on our sandbox today, the official Meta Cloud API test number already delivers, a public number is waiting on Meta business verification."
 
 ## MacroDroid setup
 
