@@ -210,3 +210,15 @@ def test_dangerous_link_escalates_safe_verdict(client):
     body = client.post("/api/check", data={"text": "hello visit http://hdfc-rewards.xyz/claim"}).json()
     assert body["analysis"]["verdict"] == "suspicious"
     assert body["links"][0]["risk"] == "danger"
+
+
+def test_whatsapp_messages_are_translated(client):
+    body = client.post("/api/check", data={"text": "CBI calling", "language": "hi-IN"}).json()
+    hrefs = [b["href"] for s in body["plan"]["steps"] for b in s["buttons"] if b["kind"] == "whatsapp"]
+    assert hrefs and all("%5Bhi-IN%5D" in h for h in hrefs)
+
+
+def test_english_whatsapp_messages_unchanged(client):
+    body = client.post("/api/check", data={"text": "CBI calling", "language": "en-IN"}).json()
+    hrefs = [b["href"] for s in body["plan"]["steps"] for b in s["buttons"] if b["kind"] == "whatsapp"]
+    assert hrefs and all("%5B" not in h for h in hrefs)

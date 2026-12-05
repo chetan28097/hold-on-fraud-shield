@@ -241,6 +241,20 @@ def plan_strings(plan: ActionPlan) -> list[str]:
     return out
 
 
+WHATSAPP_TEXTS = [FAMILY_CHECK_TEXT, TELL_SOMEONE_TEXT]
+
+
+def localize_whatsapp(plan: ActionPlan, translated: list[str]) -> ActionPlan:
+    """Swap the pre-written WhatsApp messages for their translations (same order as WHATSAPP_TEXTS)."""
+    swaps = {_whatsapp(en): _whatsapp(local) for en, local in zip(WHATSAPP_TEXTS, translated) if local}
+
+    def swap(button: ActionButton) -> ActionButton:
+        return button.model_copy(update={"href": swaps.get(button.href, button.href)})
+
+    steps = [s.model_copy(update={"buttons": [swap(b) for b in s.buttons]}) for s in plan.steps]
+    return plan.model_copy(update={"steps": steps})
+
+
 def apply_strings(plan: ActionPlan, strings: list[str]) -> ActionPlan:
     """Return a new plan with strings replaced in the same order as plan_strings."""
     it = iter(strings[1:])

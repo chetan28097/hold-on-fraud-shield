@@ -1,5 +1,6 @@
 import { el, errorMessage, renderResult } from "./render.js";
 import { WavRecorder } from "./recorder.js";
+import { renderReportKit } from "./report.js";
 
 const EXAMPLES = {
   police: "Caller says: This is Inspector Rakesh Verma from CBI Mumbai. A parcel in your name had drugs and fake passports. You are under digital arrest. Stay on this video call and do not tell anyone in your family. To clear your name, transfer 85,000 rupees to the RBI verification account within one hour.",
@@ -145,7 +146,12 @@ form.addEventListener("submit", async (event) => {
     const response = await fetch("/api/check", { method: "POST", body: data });
     if (!response.ok) throw new Error(await errorMessage(response));
     const result = await response.json();
-    resultBox.replaceChildren(renderResult(result, { autoSpeak: autoSpeak.checked }));
+    const card = renderResult(result, { autoSpeak: autoSpeak.checked });
+    if (result.analysis.verdict !== "likely_safe") {
+      const message = [text, result.transcript].filter(Boolean).join("\n");
+      card.insertBefore(renderReportKit(result, message), card.querySelector("details.more"));
+    }
+    resultBox.replaceChildren(card);
     resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     resultBox.replaceChildren();

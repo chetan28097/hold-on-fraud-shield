@@ -25,8 +25,9 @@ from app.config import (
 )
 from app.links import LinkCheck, inspect_all
 from app.models import Analysis, CheckResult
-from app.playbooks import apply_strings, build_plan, narration, plan_strings
+from app.playbooks import WHATSAPP_TEXTS, apply_strings, build_plan, localize_whatsapp, narration, plan_strings
 from app.ratelimit import RateLimiter
+from app.report import PaymentDetails, ReportKit, ReportRequest, build_kit
 from app.sms_feed import feed
 from app.whatsapp import router as whatsapp_router
 
@@ -36,14 +37,17 @@ log = logging.getLogger("holdon")
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 PAGES = {"/": "index.html", "/check": "check.html"}
 
-async def translate_plan_strings(strings: list[str], damage_count: int, language: str) -> list[str]:
-    """Translate the scam-specific part and the shared 'already did' part in parallel.
+async def translate_plan_strings(strings: list[str], damage_count: int, language: str) -> tuple[list[str], list[str]]:
+    """Translate the scam-specific part, the shared 'already did' part and the WhatsApp messages in parallel.
 
-    The shared part is identical for every scam type, so after the first request it is a cache hit.
+    The shared parts are identical for every scam type, so after the first request they are cache hits.
+    Returns (plan strings, WhatsApp messages).
     """
     head, tail = strings[:-damage_count], strings[-damage_count:]
-    head_t, tail_t = await asyncio.gather(analyzer.translate(head, language), analyzer.translate(tail, language))
-    return head_t + tail_t
+    head_t, tail_t, whatsapp_t = await asyncio.gather(
+        analyzer.translate(head, language), analyzer.translate(tail, language), analyzer.translate(WHATSAPP_TEXTS, language)
+    )
+    return head_t + tail_t, whatsapp_t
 
 
 def _damage_count(plan) -> int:
@@ -58,6 +62,7 @@ async def _prewarm_translations() -> None:
     for code in SUPPORTED_LANGUAGES:
         if code != "en-IN":
             await analyzer.translate(tail, code)
+            await analyzer.translate(WHATSAPP_TEXTS, code)
 
 
 @asynccontextmanager
@@ -109,8 +114,8 @@ async def run_check(text: str, language: str, image: tuple[bytes, str] | None = 
     analysis = escalate_for_links(analysis, links)
     plan = build_plan(analysis)
     if language != "en-IN":
-        translated = await translate_plan_strings(plan_strings(plan), _damage_count(plan), language)
-        plan = apply_strings(plan, translated)
+        translated, whatsapp = await translate_plan_strings(plan_strings(plan), _damage_count(plan), language)
+        plan = localize_whatsapp(apply_strings(plan, translated), whatsapp)
     return CheckResult(
         analysis=analysis, plan=plan, language=language,
         transcript=transcript, speech_provider=provider, narration=narration(plan), links=links,
@@ -133,6 +138,22 @@ async def health() -> dict:
 @app.get("/api/languages")
 async def languages() -> dict:
     return SUPPORTED_LANGUAGES
+
+
+async def _transcribe_upload(audio: UploadFile | None, language: str) -> tuple[str, str]:
+    """Validate an uploaded recording and return (transcript, provider); empty if none was sent."""
+    if audio is None or not audio.filename:
+        return "", ""
+    extension = audio.filename.rsplit(".", 1)[-1].lower()
+    if extension not in ALLOWED_AUDIO_EXTENSIONS:
+        raise HTTPException(status_code=415, detail="Audio must be WAV, MP3, M4A, OGG, AAC or FLAC.")
+    data = await audio.read()
+    if len(data) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="Recording is too large (max 10 MB).")
+    try:
+        return await speech.transcribe(data, extension, language)
+    except analyzer.AnalyzerError as exc:
+        raise HTTPException(status_code=502, detail="We could not hear the recording. Please type it instead.") from exc
 
 
 @app.post("/api/check", response_model=CheckResult)
@@ -159,23 +180,44 @@ async def check(
             raise HTTPException(status_code=413, detail="Screenshot is too large (max 8 MB).")
         image_part = (data, image.content_type)
 
-    transcript, provider = "", ""
-    if audio is not None and audio.filename:
-        extension = audio.filename.rsplit(".", 1)[-1].lower()
-        if extension not in ALLOWED_AUDIO_EXTENSIONS:
-            raise HTTPException(status_code=415, detail="Audio must be WAV, MP3, M4A, OGG, AAC or FLAC.")
-        data = await audio.read()
-        if len(data) > MAX_AUDIO_BYTES:
-            raise HTTPException(status_code=413, detail="Recording is too large (max 10 MB).")
-        try:
-            transcript, provider = await speech.transcribe(data, extension, language)
-        except analyzer.AnalyzerError as exc:
-            raise HTTPException(status_code=502, detail="We could not hear the recording. Please type what they said.") from exc
-        text = f"{text}\n{transcript}".strip()
+    transcript, provider = await _transcribe_upload(audio, language)
+    text = f"{text}\n{transcript}".strip()
 
     if not text and image_part is None:
         raise HTTPException(status_code=422, detail="Paste a message, record a call, or add a screenshot.")
     return await run_check(text, language, image_part, transcript, provider)
+
+
+@app.post("/api/report", response_model=ReportKit)
+async def report(request: Request, body: ReportRequest) -> ReportKit:
+    """Build the Report Kit: portal fields, bank email and evidence page. No AI call, nothing stored."""
+    _rate_limit(request)
+    return build_kit(body)
+
+
+class DetailsOut(BaseModel):
+    details: PaymentDetails
+    transcript: str = ""
+
+
+@app.post("/api/report/details", response_model=DetailsOut)
+async def report_details(
+    request: Request,
+    text: str = Form(default=""),
+    language: str = Form(default="en-IN"),
+    audio: UploadFile | None = File(default=None),
+) -> DetailsOut:
+    """Let people speak or type payment details (amount, UTR, bank) instead of filling a form."""
+    _rate_limit(request)
+    transcript, _provider = await _transcribe_upload(audio, _language(language))
+    combined = f"{text.strip()[:MAX_TEXT_CHARS]}\n{transcript}".strip()
+    if not combined:
+        raise HTTPException(status_code=422, detail="Say or type the amount, transaction ID and bank.")
+    try:
+        details = await analyzer.extract_payment(combined)
+    except (analyzer.AnalyzerError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="We could not read the details. Please type them in the boxes.") from exc
+    return DetailsOut(details=details, transcript=transcript)
 
 
 class SpeakRequest(BaseModel):
