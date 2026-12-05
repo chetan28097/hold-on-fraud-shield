@@ -78,7 +78,7 @@ strong, b { font-weight: 650; }
 /* ---------- Landing ---------- */
 .hero { padding: 2.5rem 0 4rem; }
 .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 3.5rem; align-items: center; }
-.hero h1 { font-size: clamp(3.2rem, 6.4vw, 5.8rem); font-weight: 800; font-stretch: 75%; line-height: .9; }
+.hero h1 { font-size: clamp(3.6rem, 7.6vw, 7rem); font-weight: 800; font-stretch: 75%; line-height: .9; }
 .hero h1 .soft { color: var(--neel); }
 .hero-sub { margin-top: 1.5rem; font-size: 1.3rem; color: var(--muted); max-width: 36ch; line-height: 1.45; }
 .hero-ctas { margin-top: 2rem; display: flex; gap: .8rem; flex-wrap: wrap; }
