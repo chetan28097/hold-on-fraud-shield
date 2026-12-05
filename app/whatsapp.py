@@ -72,13 +72,14 @@ class VonageSettings:
 
 def vonage_settings() -> VonageSettings:
     return VonageSettings(
-        api_key=os.getenv("VONAGE_API_KEY", ""),
-        api_secret=os.getenv("VONAGE_API_SECRET", ""),
-        signature_secret=os.getenv("VONAGE_SIGNATURE_SECRET", ""),
-        webhook_token=os.getenv("WHATSAPP_WEBHOOK_TOKEN", ""),
-        number=os.getenv("VONAGE_WHATSAPP_NUMBER", SANDBOX_NUMBER).lstrip("+"),
+        # Strip: a secret pasted into a dashboard with a trailing space fails Vonage auth with 401.
+        api_key=os.getenv("VONAGE_API_KEY", "").strip(),
+        api_secret=os.getenv("VONAGE_API_SECRET", "").strip(),
+        signature_secret=os.getenv("VONAGE_SIGNATURE_SECRET", "").strip(),
+        webhook_token=os.getenv("WHATSAPP_WEBHOOK_TOKEN", "").strip(),
+        number=os.getenv("VONAGE_WHATSAPP_NUMBER", SANDBOX_NUMBER).strip().lstrip("+"),
         passphrase=os.getenv("VONAGE_SANDBOX_PASSPHRASE", "").strip(),
-        messages_url=os.getenv("VONAGE_MESSAGES_URL", SANDBOX_URL),
+        messages_url=os.getenv("VONAGE_MESSAGES_URL", SANDBOX_URL).strip(),
     )
 
 
