@@ -15,3 +15,11 @@ services:
         sync: false
       - key: SMS_WEBHOOK_TOKEN
         generateValue: true
+      - key: VONAGE_API_KEY
+        sync: false
+      - key: VONAGE_API_SECRET
+        sync: false
+      - key: VONAGE_SIGNATURE_SECRET
+        sync: false
+      - key: VONAGE_SANDBOX_PASSPHRASE
+        sync: false
