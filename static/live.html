@@ -5,12 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Live SMS checks | Hold On</title>
   <meta name="description" content="Scam SMS checked the moment they arrive on a phone, with a clear action plan.">
-  <meta name="theme-color" content="#ffcf24">
+  <meta name="theme-color" content="#2350e6">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=JetBrains+Mono:wght@500;700&family=Public+Sans:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
   <link rel="stylesheet" href="/static/css/app.css">
@@ -34,9 +33,9 @@
       <p>Every SMS forwarded from a protected phone is checked here within seconds. Tap one to see its action plan.</p>
     </div>
 
-    <div class="check-grid">
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;gap:1rem;flex-wrap:wrap">
+    <div class="live-grid">
+      <div class="panel">
+        <div class="panel-head">
           <span class="live-indicator" id="live-status">Listening for new SMS</span>
           <button class="btn btn-ghost" type="button" id="demo-btn"><i class="ph-bold ph-paper-plane-tilt" aria-hidden="true"></i>Send a sample SMS</button>
         </div>
@@ -49,8 +48,8 @@
         </div>
         <div class="error hidden" id="error" role="alert"></div>
 
-        <section class="panel setup" style="margin-top:2rem">
-          <h2 style="font-size:1.3rem">Connect a phone (Android)</h2>
+        <details class="setup">
+          <summary>Connect a phone (Android)</summary>
           <ol>
             <li>Install <strong>MacroDroid</strong> from the Play Store.</li>
             <li>Add a macro. Trigger: <strong>SMS Received</strong>.</li>
@@ -58,7 +57,7 @@
             <li>Body (JSON): <code>{"from": "[sms_number]", "text": "[sms_message]"}</code></li>
             <li>Allow MacroDroid to run in the background. New SMS now appear on this page.</li>
           </ol>
-        </section>
+        </details>
       </div>
 
       <section id="detail" aria-label="Selected SMS">

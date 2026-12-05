@@ -4,13 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Check a message | Hold On</title>
-  <meta name="description" content="Paste a suspicious message, record a call or upload a screenshot. Get clear steps to stay safe, read aloud in your language.">
-  <meta name="theme-color" content="#ffcf24">
+  <meta name="description" content="Paste a suspicious message, speak what the caller said, or add a screenshot. Get clear steps to stay safe, read aloud in your language.">
+  <meta name="theme-color" content="#2350e6">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=JetBrains+Mono:wght@500;700&family=Public+Sans:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
   <link rel="stylesheet" href="/static/css/app.css">
@@ -23,78 +22,70 @@
       <nav class="nav-links" aria-label="Main">
         <a href="/#how">How it works</a>
         <a href="/live">Live SMS</a>
-        <a href="/check" aria-current="page">Check a message</a>
         <a class="btn btn-ghost" href="tel:1930"><i class="ph-bold ph-phone" aria-hidden="true"></i>Call 1930</a>
       </nav>
     </div>
   </header>
 
-  <main id="main" class="wrap">
+  <main id="main" class="narrow">
     <div class="page-head">
-      <h1>What is happening right now?</h1>
-      <p>Don't pay or share any code yet. Tell us what they said and we'll guide you, step by step.</p>
+      <h1>What's happening?</h1>
+      <p>Don't pay or share any code yet. Tell us what they said.</p>
     </div>
 
-    <div class="check-grid">
-      <form class="panel" id="check-form" novalidate>
-        <div class="field">
-          <label for="language">Your language</label>
-          <select id="language" name="language">
-            <option value="en-IN">English</option>
-            <option value="hi-IN">हिन्दी (Hindi)</option>
-            <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
-            <option value="ta-IN">தமிழ் (Tamil)</option>
-            <option value="te-IN">తెలుగు (Telugu)</option>
-            <option value="ml-IN">മലയാളം (Malayalam)</option>
-            <option value="mr-IN">मराठी (Marathi)</option>
-            <option value="bn-IN">বাংলা (Bengali)</option>
-            <option value="gu-IN">ગુજરાતી (Gujarati)</option>
-            <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
-          </select>
+    <form class="ask" id="check-form" novalidate>
+      <div class="ask-top">
+        <label for="text">What did they say?</label>
+        <select id="language" name="language" aria-label="Your language">
+          <option value="en-IN">English</option>
+          <option value="hi-IN">हिन्दी</option>
+          <option value="kn-IN">ಕನ್ನಡ</option>
+          <option value="ta-IN">தமிழ்</option>
+          <option value="te-IN">తెలుగు</option>
+          <option value="ml-IN">മലയാളം</option>
+          <option value="mr-IN">मराठी</option>
+          <option value="bn-IN">বাংলা</option>
+          <option value="gu-IN">ગુજરાતી</option>
+          <option value="pa-IN">ਪੰਜਾਬੀ</option>
+        </select>
+      </div>
+      <textarea id="text" name="text" maxlength="6000" placeholder="Paste the message, or type what the caller told you..."></textarea>
+      <div class="attached" id="attached"></div>
+
+      <div class="ask-actions">
+        <button type="button" class="btn btn-ghost btn-lg" id="record-btn"><i class="ph-bold ph-microphone" aria-hidden="true"></i><span>Speak</span></button>
+        <button class="btn btn-primary btn-lg" type="submit" id="submit"><i class="ph-bold ph-shield-check" aria-hidden="true"></i>Check now</button>
+      </div>
+      <div class="error hidden" id="error" role="alert"></div>
+
+      <details class="options">
+        <summary>More options (screenshot, call recording, examples)</summary>
+        <div class="options-body">
+          <div>
+            <span class="label">Add a file</span>
+            <div class="option-row">
+              <label class="btn btn-ghost" for="image-file"><i class="ph-bold ph-image" aria-hidden="true"></i>Screenshot</label>
+              <label class="btn btn-ghost" for="audio-file"><i class="ph-bold ph-file-audio" aria-hidden="true"></i>Call recording</label>
+            </div>
+            <input class="sr-only" type="file" id="image-file" accept="image/png,image/jpeg,image/webp">
+            <input class="sr-only" type="file" id="audio-file" accept=".wav,.mp3,.m4a,.ogg,.aac,.flac,audio/*">
+          </div>
+          <div>
+            <span class="label">Try an example</span>
+            <div class="examples" id="examples">
+              <button type="button" class="example" data-example="police">Fake CBI call</button>
+              <button type="button" class="example" data-example="bank">KYC SMS</button>
+              <button type="button" class="example" data-example="family">Son in trouble</button>
+              <button type="button" class="example" data-example="job">Part-time job</button>
+              <button type="button" class="example" data-example="courier">Courier parcel</button>
+            </div>
+          </div>
           <label class="toggle"><input type="checkbox" id="auto-speak" checked> Read the steps aloud automatically</label>
         </div>
+      </details>
+    </form>
 
-        <div class="field">
-          <span class="label">Add a recording or screenshot</span>
-          <div class="inputs-row">
-            <button type="button" class="input-btn" id="record-btn"><i class="ph-bold ph-microphone" aria-hidden="true"></i><span>Record voice</span></button>
-            <label class="input-btn" for="audio-file"><i class="ph-bold ph-file-audio" aria-hidden="true"></i><span>Upload call audio</span></label>
-            <label class="input-btn" for="image-file"><i class="ph-bold ph-image" aria-hidden="true"></i><span>Upload screenshot</span></label>
-          </div>
-          <input class="sr-only" type="file" id="audio-file" accept=".wav,.mp3,.m4a,.ogg,.aac,.flac,audio/*">
-          <input class="sr-only" type="file" id="image-file" accept="image/png,image/jpeg,image/webp">
-          <span class="help">Record up to 30 seconds: play the call on speaker, or describe it in your own words.</span>
-          <div class="attached" id="attached"></div>
-        </div>
-
-        <div class="field">
-          <label for="text">Or paste the message</label>
-          <textarea id="text" name="text" maxlength="6000" placeholder="For example: Your SBI account will be blocked today. Update KYC at this link..."></textarea>
-        </div>
-
-        <div class="field">
-          <span class="label">Try an example</span>
-          <div class="examples" id="examples">
-            <button type="button" class="example" data-example="police">Fake CBI call</button>
-            <button type="button" class="example" data-example="bank">KYC SMS</button>
-            <button type="button" class="example" data-example="family">Son in trouble</button>
-            <button type="button" class="example" data-example="job">Part-time job</button>
-            <button type="button" class="example" data-example="courier">Courier parcel</button>
-          </div>
-        </div>
-
-        <button class="btn btn-primary btn-lg" type="submit" id="submit" style="width:100%"><i class="ph-bold ph-shield-check" aria-hidden="true"></i>Check now</button>
-        <div class="error hidden" id="error" role="alert"></div>
-      </form>
-
-      <section id="result" aria-label="Result">
-        <div class="empty">
-          <i class="ph-bold ph-hand-palm" aria-hidden="true"></i>
-          <h2>Your safety steps will appear here</h2>
-          <p>We will tell you if it looks like a scam, why, and exactly what to do next.</p>
-        </div>
-      </section>
-    </div>
+    <section id="result" aria-label="Result"></section>
   </main>
 
   <script type="module" src="/static/js/check.js"></script>

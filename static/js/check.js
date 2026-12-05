@@ -68,7 +68,7 @@ async function stopRecording() {
   state.audio = new File([blob], "recording.wav", { type: "audio/wav" });
   state.audioName = `${Math.round(blob.size / 32000)} seconds`;
   recordButton.classList.remove("recording");
-  recordButton.querySelector("span").textContent = "Record voice";
+  recordButton.querySelector("span").textContent = "Speak";
   renderAttached();
 }
 
@@ -79,7 +79,7 @@ recordButton.addEventListener("click", async () => {
     recorder = new WavRecorder();
     await recorder.start(stopRecording);
     recordButton.classList.add("recording");
-    recordButton.querySelector("span").textContent = "Stop recording";
+    recordButton.querySelector("span").textContent = "Stop (sends in 30s)";
   } catch {
     recorder = null;
     showError("We could not use the microphone. Allow microphone access, or type what they said.");
@@ -134,7 +134,7 @@ form.addEventListener("submit", async (event) => {
 
   submit.disabled = true;
   showLoading();
-  if (window.innerWidth < 960) resultBox.scrollIntoView({ behavior: "smooth" });
+  resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     const response = await fetch("/api/check", { method: "POST", body: data });
     if (!response.ok) throw new Error(await errorMessage(response));

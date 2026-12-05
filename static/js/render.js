@@ -18,7 +18,7 @@ const SCAM_LABELS = {
   fake_website_ad: "fake website or ad",
   other_scam: "warning signs",
 };
-const BUTTON_ICONS ={ call: "ph-phone", link: "ph-arrow-square-out", whatsapp: "ph-whatsapp-logo" };
+const BUTTON_ICONS = { call: "ph-phone", link: "ph-arrow-square-out", whatsapp: "ph-whatsapp-logo" };
 const TACTIC_LABELS = {
   authority: "Pretends to be in charge",
   urgency: "Rushes you",
@@ -48,7 +48,7 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-const icon = (name, fill = false) => el("i", { class: `${fill ? "ph-fill" : "ph-bold"} ${name}`, "aria-hidden": "true" });
+export const icon = (name, fill = false) => el("i", { class: `${fill ? "ph-fill" : "ph-bold"} ${name}`, "aria-hidden": "true" });
 
 let currentAudio = null;
 
@@ -90,8 +90,8 @@ function browserSpeak(text, language) {
 function renderButtons(buttons) {
   if (!buttons?.length) return null;
   return el("div", { class: "step-actions" },
-    buttons.map((b) => el("a", {
-      class: b.kind === "call" ? "btn btn-primary" : "btn btn-ghost",
+    buttons.map((b, i) => el("a", {
+      class: b.kind === "call" || (i === 0 && b.kind === "whatsapp") ? "btn btn-primary" : "btn btn-ghost",
       href: b.href,
       target: b.kind === "call" ? undefined : "_blank",
       rel: b.kind === "call" ? undefined : "noopener",
@@ -116,7 +116,7 @@ function renderDamage(fixes) {
   return el("div", { class: "damage" }, options, output);
 }
 
-function renderStep(step, plan) {
+function renderStep(step) {
   const children = [
     el("div", { class: "step-title", text: step.title }),
     el("p", { class: "step-body", text: step.body }),
@@ -124,22 +124,23 @@ function renderStep(step, plan) {
   if (step.say_this) children.push(el("div", { class: "say" }, el("small", { text: "Say this" }), step.say_this));
   const buttons = renderButtons(step.buttons);
   if (buttons) children.push(buttons);
-  const item = el("li", { class: "step" },
+  return el("li", { class: "step" },
     el("span", { class: "step-icon" }, icon(STEP_ICONS[step.key] || "ph-check")),
     el("div", {}, children));
-  if (step.key === "protect") item.querySelector("div:last-child").append(renderDamage(plan.already_did));
-  return item;
 }
 
 function renderLinks(links) {
   const flagged = (links || []).filter((l) => l.risk !== "ok");
   if (!flagged.length) return null;
   return el("div", { class: "links" },
-    el("h3", { text: "Links in this message" }),
     flagged.map((l) => el("div", { class: `link-row ${l.risk}` },
       el("strong", { text: l.risk === "danger" ? "Do not open this link" : "Be careful with this link" }),
       el("code", { text: l.domain }),
-      el("span", { class: "help", text: l.reasons.join(" ") }))));
+      el("span", { class: "muted", text: l.reasons.join(" ") }))));
+}
+
+function fold(title, ...body) {
+  return el("details", { class: "more" }, el("summary", { text: title }), el("div", { class: "more-body" }, body));
 }
 
 export function renderResult(result, { autoSpeak = false } = {}) {
@@ -157,24 +158,25 @@ export function renderResult(result, { autoSpeak = false } = {}) {
 
   const speakButton = el("button", { class: "btn btn-ink", type: "button" }, icon("ph-speaker-high"), "Read aloud");
   speakButton.addEventListener("click", () => speak(result.narration, result.language, speakButton));
-  card.append(el("div", { class: "speak-bar" }, speakButton,
-    el("span", { class: "help", text: analysis.summary })));
+  card.append(el("div", { class: "speak-bar" }, speakButton, el("span", { class: "help", text: analysis.summary })));
 
-  card.append(el("ol", { class: "steps" }, plan.steps.map((s) => renderStep(s, plan))));
   const links = renderLinks(result.links);
   if (links) card.append(links);
-  if (autoSpeak) setTimeout(() => speak(result.narration, result.language, speakButton), 300);
 
+  const protect = plan.steps.find((s) => s.key === "protect");
+  card.append(el("ol", { class: "steps" }, plan.steps.filter((s) => s.key !== "protect").map(renderStep)));
+
+  if (protect) card.append(fold("Already shared an OTP or paid?", renderDamage(plan.already_did)));
   if (analysis.tactics?.length) {
-    card.append(el("div", { class: "evidence" },
-      el("h3", { text: "Why we think so" }),
-      el("ul", {}, analysis.tactics.map((t) => el("li", {},
+    card.append(fold("Why we think so",
+      el("ul", { class: "evidence-list" }, analysis.tactics.map((t) => el("li", {},
         el("q", { text: t.quote }),
         el("span", { text: `${TACTIC_LABELS[t.name] || t.name}. ${t.explanation}` }))))));
   }
   if (result.transcript) {
-    card.append(el("div", { class: "transcript", text: `What we heard${result.speech_provider === "gnani" ? " (Gnani speech AI)" : ""}: "${result.transcript}"` }));
+    card.append(fold("What we heard", el("p", { class: "muted", text: `"${result.transcript}"${result.speech_provider === "gnani" ? " (transcribed by Gnani)" : ""}` })));
   }
+  if (autoSpeak) setTimeout(() => speak(result.narration, result.language, speakButton), 300);
   return card;
 }
 
