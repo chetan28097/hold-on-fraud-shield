@@ -6,6 +6,28 @@ Hold On helps people who are being pressured right now by a scam call, SMS, What
 
 Built for PromptWars x Quad Bengaluru, theme **Fraud Shield: Fighting AI-Powered Scams**.
 
+## Chosen vertical
+
+**Fraud Shield: Fighting AI-Powered Scams**, the **hook** stage. The persona is the person who is being pressured right now: a scared parent on a "digital arrest" video call, a student sent a fake job offer, someone holding a "bank KYC" SMS. The assistant's job is to stop them before they pay, share an OTP or stay silent.
+
+## Approach and logic
+
+1. **Read the situation in any form.** Typed or pasted text, a screenshot, or speech in 10 Indian languages (Gnani Vachana STT, Gemini as fallback).
+2. **Understand it, but don't decide alone.** Gemini returns a fixed JSON schema: verdict (`scam` / `suspicious` / `likely_safe`), who the sender claims to be, what they want (money, OTP, app install, secrecy), and the pressure tactics with exact quotes. Code checks links against known patterns.
+3. **Rules pick the actions, not the model.** `app/playbooks.py` turns the scam type and the `asks_for` list into five fixed steps with real helplines (1930, 112, cybercrime.gov.in, Chakshu, the real bank number). Instructions that could cost money are never generated freely.
+4. **Fit the answer to the user.** It's translated into the chosen language and checked for the right Unicode script (otherwise retried, then English). It's read aloud, and folded so step 1 is all a panicking person sees first.
+5. **Act on it, not just inform.** One-tap call 1930/112, a WhatsApp message to family, and a **Report Kit** if money was lost. The kit is a pre-filled bank email, cybercrime.gov.in fields to copy, and a 1930 script to read out.
+
+## Assumptions
+
+- The user has a phone browser and internet. No app install or sign-up is required.
+- Gemini (`gemini-3.5-flash-lite`, fallback `gemini-3.5-flash`) and Gnani are reachable. If speech fails, typing and screenshots still work.
+- We do **not** detect whether a voice or face is AI-generated: that is unreliable. We judge what the message *asks for*, which a deepfake cannot hide.
+- Helplines and portals are Indian (1930, 112, cybercrime.gov.in, Sanchar Saathi Chakshu) and correct as of December 2026.
+- Report Kit fields follow the public cybercrime.gov.in form. We fill text for the user to paste; we never submit forms or contact banks on their behalf.
+- Nothing the user sends is stored. Checks are processed in memory, and rate limits protect the API keys.
+- The WhatsApp bot runs on a Vonage sandbox and a Meta test number, so only joined or verified numbers can use it today.
+
 ## The problem and our stage
 
 Scams in India no longer look like scams: a "CBI officer" on video, a "bank" SMS, a voice that sounds exactly like your son. The brief splits a scam into two stages, the approach and the hook. **Hold On focuses on the hook**: the moment a scared, rushed person is being pushed to pay, share an OTP or stay silent.
