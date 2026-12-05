@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Check a message | Hold On</title>
-  <meta name="description" content="Paste a suspicious message, speak what the caller said, or add a screenshot. Get clear steps to stay safe, read aloud in your language.">
-  <meta name="theme-color" content="#2350e6">
+  <meta name="description" content="Speak what the caller said, add a screenshot or call recording, or paste the message. Get clear steps to stay safe, read aloud in your language.">
+  <meta name="theme-color" content="#2b2f8e">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://api.fontshare.com">
-  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..100,400..800&family=Anek+Devanagari:wght@400..700&family=Anek+Kannada:wght@400..700&family=Anek+Tamil:wght@400..700&family=Anek+Telugu:wght@400..700&family=Anek+Malayalam:wght@400..700&family=Anek+Bangla:wght@400..700&family=Anek+Gujarati:wght@400..700&family=Anek+Gurmukhi:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
   <link rel="stylesheet" href="/static/css/app.css">
@@ -29,60 +30,68 @@
 
   <main id="main" class="narrow">
     <div class="page-head">
-      <h1>What's happening?</h1>
+      <h1>What's <span class="mark">happening?</span></h1>
       <p>Don't pay or share any code yet. Tell us what they said.</p>
     </div>
 
     <form class="ask" id="check-form" novalidate>
-      <div class="ask-top">
-        <label for="text">What did they say?</label>
-        <select id="language" name="language" aria-label="Your language">
-          <option value="en-IN">English</option>
-          <option value="hi-IN">हिन्दी</option>
-          <option value="kn-IN">ಕನ್ನಡ</option>
-          <option value="ta-IN">தமிழ்</option>
-          <option value="te-IN">తెలుగు</option>
-          <option value="ml-IN">മലയാളം</option>
-          <option value="mr-IN">मराठी</option>
-          <option value="bn-IN">বাংলা</option>
-          <option value="gu-IN">ગુજરાતી</option>
-          <option value="pa-IN">ਪੰਜਾਬੀ</option>
-        </select>
+      <div class="ask-step">
+        <div class="step-label" id="lang-label"><span class="n">1</span>Choose your language</div>
+        <fieldset class="lang-chips" id="languages" aria-labelledby="lang-label">
+          <label><input type="radio" name="language" value="en-IN" checked><span>English</span></label>
+          <label><input type="radio" name="language" value="hi-IN"><span lang="hi">हिन्दी</span></label>
+          <label><input type="radio" name="language" value="kn-IN"><span lang="kn">ಕನ್ನಡ</span></label>
+          <label><input type="radio" name="language" value="ta-IN"><span lang="ta">தமிழ்</span></label>
+          <label><input type="radio" name="language" value="te-IN"><span lang="te">తెలుగు</span></label>
+          <label><input type="radio" name="language" value="ml-IN"><span lang="ml">മലയാളം</span></label>
+          <label><input type="radio" name="language" value="mr-IN"><span lang="mr">मराठी</span></label>
+          <label><input type="radio" name="language" value="bn-IN"><span lang="bn">বাংলা</span></label>
+          <label><input type="radio" name="language" value="gu-IN"><span lang="gu">ગુજરાતી</span></label>
+          <label><input type="radio" name="language" value="pa-IN"><span lang="pa">ਪੰਜਾਬੀ</span></label>
+        </fieldset>
       </div>
-      <textarea id="text" name="text" maxlength="6000" placeholder="Paste the message, or type what the caller told you..."></textarea>
-      <div class="attached" id="attached"></div>
 
-      <div class="ask-actions">
-        <button type="button" class="btn btn-ghost btn-lg" id="record-btn"><i class="ph-bold ph-microphone" aria-hidden="true"></i><span>Speak</span></button>
-        <button class="btn btn-primary btn-lg" type="submit" id="submit"><i class="ph-bold ph-shield-check" aria-hidden="true"></i>Check now</button>
+      <div class="ask-step">
+        <div class="step-label"><span class="n">2</span>Tell us what happened</div>
+        <div class="inputs">
+          <button type="button" class="tile tile-speak" id="record-btn">
+            <i class="ph-fill ph-microphone" aria-hidden="true"></i>
+            <span class="tile-title">Speak</span>
+            <span class="tile-help" id="record-help">Say what they told you, in your language</span>
+          </button>
+          <label class="tile" for="image-file">
+            <i class="ph-bold ph-image" aria-hidden="true"></i>
+            <span class="tile-title">Screenshot</span>
+            <span class="tile-help">Photo of the message or chat</span>
+          </label>
+          <label class="tile" for="audio-file">
+            <i class="ph-bold ph-phone-call" aria-hidden="true"></i>
+            <span class="tile-title">Call recording</span>
+            <span class="tile-help">Audio file of the call</span>
+          </label>
+        </div>
+        <input class="sr-only" type="file" id="image-file" accept="image/png,image/jpeg,image/webp">
+        <input class="sr-only" type="file" id="audio-file" accept=".wav,.mp3,.m4a,.ogg,.aac,.flac,audio/*">
+        <div class="attached" id="attached"></div>
+        <div class="or">or type it</div>
+        <label class="sr-only" for="text">The message, or what the caller said</label>
+        <textarea id="text" name="text" maxlength="6000" placeholder="Paste the message, or type what the caller told you..."></textarea>
       </div>
+
+      <button class="btn btn-primary btn-lg btn-block" type="submit" id="submit"><i class="ph-bold ph-shield-check" aria-hidden="true"></i>Check now</button>
       <div class="error hidden" id="error" role="alert"></div>
 
-      <details class="options">
-        <summary>More options (screenshot, call recording, examples)</summary>
-        <div class="options-body">
-          <div>
-            <span class="label">Add a file</span>
-            <div class="option-row">
-              <label class="btn btn-ghost" for="image-file"><i class="ph-bold ph-image" aria-hidden="true"></i>Screenshot</label>
-              <label class="btn btn-ghost" for="audio-file"><i class="ph-bold ph-file-audio" aria-hidden="true"></i>Call recording</label>
-            </div>
-            <input class="sr-only" type="file" id="image-file" accept="image/png,image/jpeg,image/webp">
-            <input class="sr-only" type="file" id="audio-file" accept=".wav,.mp3,.m4a,.ogg,.aac,.flac,audio/*">
-          </div>
-          <div>
-            <span class="label">Try an example</span>
-            <div class="examples" id="examples">
-              <button type="button" class="example" data-example="police">Fake CBI call</button>
-              <button type="button" class="example" data-example="bank">KYC SMS</button>
-              <button type="button" class="example" data-example="family">Son in trouble</button>
-              <button type="button" class="example" data-example="job">Part-time job</button>
-              <button type="button" class="example" data-example="courier">Courier parcel</button>
-            </div>
-          </div>
-          <label class="toggle"><input type="checkbox" id="auto-speak" checked> Read the steps aloud automatically</label>
+      <div class="ask-foot">
+        <div class="examples" id="examples">
+          <span class="label">Try one:</span>
+          <button type="button" class="example" data-example="police">Fake CBI call</button>
+          <button type="button" class="example" data-example="bank">KYC SMS</button>
+          <button type="button" class="example" data-example="family">Son in trouble</button>
+          <button type="button" class="example" data-example="job">Part-time job</button>
+          <button type="button" class="example" data-example="courier">Courier</button>
         </div>
-      </details>
+        <label class="toggle"><input type="checkbox" id="auto-speak" checked> Read answer aloud</label>
+      </div>
     </form>
 
     <section id="result" aria-label="Result"></section>

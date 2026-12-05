@@ -4,7 +4,7 @@
   "description": "Pressured to pay? Check the message, call or screenshot and get clear steps in your language.",
   "start_url": "/check",
   "display": "standalone",
-  "background_color": "#f6f6f3",
-  "theme_color": "#2350e6",
+  "background_color": "#f4f4f0",
+  "theme_color": "#2b2f8e",
   "icons": [{ "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

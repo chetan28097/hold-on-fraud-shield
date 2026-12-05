@@ -11,7 +11,10 @@ const EXAMPLES = {
 
 const form = document.getElementById("check-form");
 const textInput = document.getElementById("text");
-const languageInput = document.getElementById("language");
+const languageBox = document.getElementById("languages");
+const recordHelp = document.getElementById("record-help");
+const RECORD_HELP = recordHelp.textContent;
+const currentLanguage = () => languageBox.querySelector("input:checked")?.value || "en-IN";
 const audioInput = document.getElementById("audio-file");
 const imageInput = document.getElementById("image-file");
 const recordButton = document.getElementById("record-btn");
@@ -27,8 +30,9 @@ const state = { audio: null, audioName: "", image: null };
 let recorder = null;
 
 const savedLanguage = localStorage.getItem("holdon-language");
-if (savedLanguage) languageInput.value = savedLanguage;
-languageInput.addEventListener("change", () => localStorage.setItem("holdon-language", languageInput.value));
+const savedRadio = savedLanguage && languageBox.querySelector(`input[value="${savedLanguage}"]`);
+if (savedRadio) savedRadio.checked = true;
+languageBox.addEventListener("change", () => localStorage.setItem("holdon-language", currentLanguage()));
 
 function showError(message) {
   errorBox.textContent = message;
@@ -68,7 +72,8 @@ async function stopRecording() {
   state.audio = new File([blob], "recording.wav", { type: "audio/wav" });
   state.audioName = `${Math.round(blob.size / 32000)} seconds`;
   recordButton.classList.remove("recording");
-  recordButton.querySelector("span").textContent = "Speak";
+  recordButton.querySelector(".tile-title").textContent = "Speak";
+  recordHelp.textContent = RECORD_HELP;
   renderAttached();
 }
 
@@ -79,7 +84,8 @@ recordButton.addEventListener("click", async () => {
     recorder = new WavRecorder();
     await recorder.start(stopRecording);
     recordButton.classList.add("recording");
-    recordButton.querySelector("span").textContent = "Stop (sends in 30s)";
+    recordButton.querySelector(".tile-title").textContent = "Listening... tap to stop";
+    recordHelp.textContent = "Up to 30 seconds. Speak close to the phone.";
   } catch {
     recorder = null;
     showError("We could not use the microphone. Allow microphone access, or type what they said.");
@@ -109,7 +115,7 @@ function showLoading() {
     el("div", { class: "skeleton-line" }), el("div", { class: "skeleton-line short" }), el("div", { class: "skeleton-line" }),
     el("p", { class: "skeleton-note" }, "Do not pay or share any code while we check.", stage)));
   let index = state.audio ? 0 : 1;
-  const last = languageInput.value === "en-IN" ? STAGES.length - 2 : STAGES.length - 1;
+  const last = currentLanguage() === "en-IN" ? STAGES.length - 2 : STAGES.length - 1;
   clearInterval(stageTimer);
   stageTimer = setInterval(() => {
     index = Math.min(index + 1, last);
@@ -128,7 +134,7 @@ form.addEventListener("submit", async (event) => {
   }
   const data = new FormData();
   data.append("text", text);
-  data.append("language", languageInput.value);
+  data.append("language", currentLanguage());
   if (state.audio) data.append("audio", state.audio, state.audio.name);
   if (state.image) data.append("image", state.image, state.image.name);
 

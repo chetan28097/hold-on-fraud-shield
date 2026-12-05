@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hold On | Check before you pay</title>
   <meta name="description" content="Not sure if a call or message is a scam? Hold On tells you what to do next, in your language.">
-  <meta name="theme-color" content="#2350e6">
+  <meta name="theme-color" content="#2b2f8e">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://api.fontshare.com">
-  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..100,400..800&family=Anek+Devanagari:wght@400..700&family=Anek+Kannada:wght@400..700&family=Anek+Tamil:wght@400..700&family=Anek+Telugu:wght@400..700&family=Anek+Malayalam:wght@400..700&family=Anek+Bangla:wght@400..700&family=Anek+Gujarati:wght@400..700&family=Anek+Gurmukhi:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
   <link rel="stylesheet" href="/static/css/app.css">
@@ -31,94 +32,101 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <h1>Not sure if it's a scam? <span>Check before you pay.</span></h1>
-          <p class="hero-sub">Tell us what the caller said or paste the message. We'll tell you exactly what to do, in your language.</p>
+          <h1>Got a scary call or message? <span class="mark">Hold on.</span> <span class="soft">Check first.</span></h1>
+          <p class="hero-sub">Tell us what they said, in your own language. We'll tell you if it's a scam and exactly what to do next.</p>
           <div class="hero-ctas">
-            <a class="btn btn-primary btn-lg" href="/check"><i class="ph-bold ph-shield-check" aria-hidden="true"></i>Check a message</a>
-          </div>
-          <div class="trust-line">
-            <span><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Free, no sign-up</span>
-            <span><i class="ph-fill ph-check-circle" aria-hidden="true"></i>10 Indian languages</span>
-            <span><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Reads it out loud</span>
+            <a class="btn btn-primary btn-lg" href="/check"><i class="ph-bold ph-microphone" aria-hidden="true"></i>Check a message</a>
+            <a class="btn btn-ghost btn-lg" href="tel:1930"><i class="ph-bold ph-phone" aria-hidden="true"></i>Already paid? Call 1930</a>
           </div>
         </div>
 
-        <div class="plan-card reveal" aria-label="Example result">
-          <div class="verdict scam">
-            <i class="ph-fill ph-warning-octagon" aria-hidden="true"></i>
-            <div>
-              <span class="verdict-kicker">Scam: fake police</span>
-              <div class="verdict-title">Stop. Real police never ask for money on a call.</div>
-              <div class="verdict-meta">Pretending to be: CBI officer</div>
-            </div>
+        <div class="chat reveal" aria-label="Example: a scam SMS and Hold On's answer">
+          <div class="bubble bubble-in">
+            <div class="from"><i class="ph-bold ph-chat-text" aria-hidden="true"></i>VK-SBIUPD · SMS</div>
+            Dear Customer, your SBI account will be BLOCKED today. Update KYC now: <span class="bad-link">sbi-kyc-verify.top</span>
           </div>
-          <ol class="steps">
-            <li class="step">
-              <span class="step-icon"><i class="ph-bold ph-phone-x" aria-hidden="true"></i></span>
-              <div>
-                <div class="step-title">Hang up now</div>
-                <div class="say"><small>Say this</small>I will come to the police station in person.</div>
-              </div>
-            </li>
-            <li class="step">
-              <span class="step-icon"><i class="ph-bold ph-users-three" aria-hidden="true"></i></span>
-              <div>
-                <div class="step-title">Tell your family</div>
-                <div class="step-actions"><a class="btn btn-ghost" href="/check"><i class="ph-bold ph-whatsapp-logo" aria-hidden="true"></i>Message family</a></div>
-              </div>
-            </li>
-          </ol>
+          <div class="bubble bubble-out">
+            <span class="stamp"><i class="ph-fill ph-warning-octagon" aria-hidden="true"></i>Scam · fake bank</span>
+            <h3>Don't open that link. Your bank never asks for KYC by SMS.</h3>
+            <ol>
+              <li>Don't click, don't reply.</li>
+              <li>Call your bank on the number on your card.</li>
+              <li>Report it to 1930.</li>
+            </ol>
+            <div class="said"><span>Read aloud in Hindi:</span> रुकिए। इस लिंक को मत खोलिए।</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="langs-band">
+      <div class="wrap">
+        <p class="lead">Speak it, paste it, or send a screenshot.</p>
+        <h2>We listen and answer in your language.</h2>
+        <div class="lang-wall" lang="mul">
+          <span>English</span><span lang="hi">हिन्दी</span><span lang="kn">ಕನ್ನಡ</span><span lang="ta">தமிழ்</span><span lang="te">తెలుగు</span><span lang="ml">മലയാളം</span><span lang="mr">मराठी</span><span lang="bn">বাংলা</span><span lang="gu">ગુજરાતી</span><span lang="pa">ਪੰਜਾਬੀ</span>
         </div>
       </div>
     </section>
 
     <section class="section" id="how">
       <div class="wrap">
-        <h2 class="reveal">Simple as asking a friend</h2>
+        <div class="section-head">
+          <h2 class="reveal">As simple as asking a friend.</h2>
+          <p class="section-lead reveal">No app, no sign-up. Open the page while they're still on the line.</p>
+        </div>
         <div class="how">
           <div class="how-item reveal">
-            <i class="ph-bold ph-microphone" aria-hidden="true"></i>
-            <h3>1. Tell us</h3>
-            <p>Speak, paste the message, or add a screenshot.</p>
+            <div class="num">01</div>
+            <h3>Tell us what's happening</h3>
+            <p>Any way that's easy for you.</p>
+            <div class="ways">
+              <span><i class="ph-bold ph-microphone" aria-hidden="true"></i>Speak</span>
+              <span><i class="ph-bold ph-image" aria-hidden="true"></i>Screenshot</span>
+              <span><i class="ph-bold ph-phone-call" aria-hidden="true"></i>Call recording</span>
+              <span><i class="ph-bold ph-text-aa" aria-hidden="true"></i>Type</span>
+            </div>
           </div>
           <div class="how-item reveal">
-            <i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i>
-            <h3>2. We check</h3>
-            <p>We spot who they're pretending to be and the tricks they're using.</p>
+            <div class="num">02</div>
+            <h3>We spot the trick</h3>
+            <p>Who they're pretending to be, how they're rushing you, and whether a link is fake.</p>
           </div>
           <div class="how-item reveal">
-            <i class="ph-bold ph-speaker-high" aria-hidden="true"></i>
-            <h3>3. You know what to do</h3>
-            <p>Clear steps, read aloud, with buttons to call for help or message family.</p>
+            <div class="num">03</div>
+            <h3>You know what to do</h3>
+            <p>Clear steps, read aloud, with one-tap buttons to call for help or warn your family.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:1rem">
+    <section class="section" style="padding-top:0">
       <div class="wrap">
-        <h2 class="reveal">Scams we help you stop</h2>
-        <p class="section-lead reveal">Scammers now use AI to copy voices and faces. We don't need to tell if it's fake. We help you check with the real person first.</p>
-        <div class="scams">
-          <div class="scam reveal"><i class="ph-bold ph-police-car" aria-hidden="true"></i><div><h3>Fake police or "digital arrest"</h3><p>Real police never arrest anyone on a video call.</p></div></div>
-          <div class="scam reveal"><i class="ph-bold ph-users" aria-hidden="true"></i><div><h3>A family member's cloned voice</h3><p>Check with them on their own number first.</p></div></div>
-          <div class="scam reveal"><i class="ph-bold ph-bank" aria-hidden="true"></i><div><h3>Bank and KYC messages</h3><p>Banks never ask for your OTP or PIN.</p></div></div>
-          <div class="scam reveal"><i class="ph-bold ph-package" aria-hidden="true"></i><div><h3>Courier and parcel calls</h3><p>No courier asks for a fee to release a parcel.</p></div></div>
-          <div class="scam reveal"><i class="ph-bold ph-briefcase" aria-hidden="true"></i><div><h3>Job and investment offers</h3><p>Real jobs never ask you to pay first.</p></div></div>
-          <div class="scam reveal"><i class="ph-bold ph-link" aria-hidden="true"></i><div><h3>Fake links and websites</h3><p>We show where a link really goes.</p></div></div>
+        <div class="section-head">
+          <h2 class="reveal">Scams we help you stop.</h2>
+          <p class="section-lead reveal">Scammers now copy voices and faces with AI. You don't need to tell if it's fake. We help you check with the real person first.</p>
+        </div>
+        <div class="scam-list">
+          <div class="scam-row reveal"><i class="ph-bold ph-police-car" aria-hidden="true"></i><div><h3>Fake police, "digital arrest"</h3><p>Real police never arrest anyone on a video call.</p></div></div>
+          <div class="scam-row reveal"><i class="ph-bold ph-users" aria-hidden="true"></i><div><h3>A family member's cloned voice</h3><p>Check with them on their own number first.</p></div></div>
+          <div class="scam-row reveal"><i class="ph-bold ph-bank" aria-hidden="true"></i><div><h3>Bank and KYC messages</h3><p>Banks never ask for your OTP or PIN.</p></div></div>
+          <div class="scam-row reveal"><i class="ph-bold ph-package" aria-hidden="true"></i><div><h3>Courier and parcel calls</h3><p>No courier asks for a fee to release a parcel.</p></div></div>
+          <div class="scam-row reveal"><i class="ph-bold ph-briefcase" aria-hidden="true"></i><div><h3>Job and investment offers</h3><p>Real jobs never ask you to pay first.</p></div></div>
+          <div class="scam-row reveal"><i class="ph-bold ph-link-break" aria-hidden="true"></i><div><h3>Fake links and websites</h3><p>We show where a link really goes.</p></div></div>
         </div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:1rem">
+    <section class="section" style="padding-top:0">
       <div class="wrap">
         <div class="band reveal">
           <div>
             <h2>Already sent money?</h2>
-            <p>Call 1930, India's cyber fraud helpline, right away. The sooner you call, the better the chance to stop it.</p>
+            <p>Call 1930, India's cyber fraud helpline, right now. The first hour matters most for getting it back.</p>
           </div>
           <div class="band-actions">
-            <a class="btn btn-lg" href="tel:1930"><i class="ph-bold ph-phone" aria-hidden="true"></i>Call 1930</a>
+            <a class="btn btn-ink btn-lg" href="tel:1930"><i class="ph-bold ph-phone" aria-hidden="true"></i>Call 1930</a>
             <a class="btn btn-ghost btn-lg" href="https://cybercrime.gov.in" target="_blank" rel="noopener">Report online</a>
           </div>
         </div>
