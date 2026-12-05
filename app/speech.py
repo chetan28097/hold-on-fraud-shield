@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import logging
+import struct
+import wave
 
 import httpx
 
@@ -30,6 +33,33 @@ _gnani_lock = asyncio.Lock()
 # (model, voice) attempts in order. Gnani TTS sometimes returns 500 "No audio generated"; a retry usually works.
 TTS_ATTEMPTS = (("timbre-v3.0", None), ("timbre-v3.0", None), ("timbre-v2.5", "Nalini"))
 RETRY_DELAY_SECONDS = 0.6
+# Gnani STT rejects audio over 30 seconds, so long WAV recordings are sent in pieces.
+MAX_CHUNK_SECONDS = 28
+# Bounds the wait on very long call recordings; scams reveal themselves in the first minutes.
+MAX_CHUNKS = 6
+
+
+def wav_chunks(audio: bytes) -> list[bytes]:
+    """Split a PCM WAV into pieces Gnani accepts. Anything else is returned as one piece."""
+    try:
+        with wave.open(io.BytesIO(audio)) as clip:
+            channels, width, rate = clip.getnchannels(), clip.getsampwidth(), clip.getframerate()
+            frames_per_chunk = rate * MAX_CHUNK_SECONDS
+            if clip.getnframes() <= frames_per_chunk:
+                return [audio]
+            chunks = []
+            while frames := clip.readframes(frames_per_chunk):
+                buffer = io.BytesIO()
+                with wave.open(buffer, "wb") as out:
+                    out.setnchannels(channels)
+                    out.setsampwidth(width)
+                    out.setframerate(rate)
+                    out.writeframes(frames)
+                chunks.append(buffer.getvalue())
+            return chunks
+    except (wave.Error, EOFError, struct.error, ValueError) as exc:
+        log.info("Could not split WAV, sending it whole: %s", exc)
+        return [audio]
 
 
 async def _gnani_stt(audio: bytes, extension: str, language_code: str) -> str:
@@ -39,17 +69,24 @@ async def _gnani_stt(audio: bytes, extension: str, language_code: str) -> str:
     lang = language_code if language_code in SUPPORTED_LANGUAGES else "indic-auto"
     if lang == "en-IN":
         lang = "en-IN,hi-IN"  # Indian English calls are often mixed with Hindi
+    pieces = wav_chunks(audio) if extension == "wav" else [audio]
+    if len(pieces) > MAX_CHUNKS:
+        log.info("Recording has %s pieces, transcribing the first %s", len(pieces), MAX_CHUNKS)
+        pieces = pieces[:MAX_CHUNKS]
+    transcripts = []
     async with _gnani_lock, httpx.AsyncClient(timeout=45) as client:
-        response = await client.post(
-            GNANI_BASE + GNANI_STT_PATH,
-            headers={"X-API-Key-ID": key},
-            files={"audio_file": (f"audio.{extension}", audio, AUDIO_MIME[extension])},
-            data={"model": "prisma-v3.0", "language_code": lang, "format": "codemix"},
-        )
-    if response.status_code != 200:
-        log.warning("Gnani STT returned %s: %s", response.status_code, response.text[:300])
-        return ""
-    return str(response.json().get("transcript", "")).strip()
+        for piece in pieces:
+            response = await client.post(
+                GNANI_BASE + GNANI_STT_PATH,
+                headers={"X-API-Key-ID": key},
+                files={"audio_file": (f"audio.{extension}", piece, AUDIO_MIME[extension])},
+                data={"model": "prisma-v3.0", "language_code": lang, "format": "codemix"},
+            )
+            if response.status_code != 200:
+                log.warning("Gnani STT returned %s: %s", response.status_code, response.text[:300])
+                return ""
+            transcripts.append(str(response.json().get("transcript", "")).strip())
+    return " ".join(t for t in transcripts if t)
 
 
 async def transcribe(audio: bytes, extension: str, language_code: str) -> tuple[str, str]:
@@ -60,7 +97,7 @@ async def transcribe(audio: bytes, extension: str, language_code: str) -> tuple[
             return text, "gnani"
     except httpx.HTTPError as exc:
         log.warning("Gnani STT failed: %s", exc)
-    text = await analyzer.transcribe(audio, AUDIO_MIME.get(extension, "audio/wav"))
+    text = await analyzer.transcribe(audio, AUDIO_MIME.get(extension, "audio/wav"), language_code)
     return text, "gemini"
 
 
