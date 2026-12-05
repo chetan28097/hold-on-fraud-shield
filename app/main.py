@@ -30,6 +30,7 @@ from app.ratelimit import RateLimiter
 from app.report import PaymentDetails, ReportKit, ReportRequest, build_kit
 from app.sms_feed import feed
 from app.whatsapp import router as whatsapp_router
+from app.whatsapp_meta import router as whatsapp_meta_router
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("holdon")
@@ -77,6 +78,7 @@ app = FastAPI(title="Hold On", description="Break the scammer's hook before mone
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 limiter = RateLimiter(get_settings().rate_limit_per_minute)
 app.include_router(whatsapp_router)
+app.include_router(whatsapp_meta_router)
 
 
 @app.middleware("http")

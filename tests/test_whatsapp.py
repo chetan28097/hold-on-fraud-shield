@@ -132,8 +132,7 @@ def test_greeting_and_join_message_get_welcome(bot):
 
 def test_scam_text_is_acknowledged_then_answered_with_plan(bot):
     assert post(bot, {"text": "CBI officer: you are under digital arrest, pay 50000"}).status_code == 200
-    ack, answer = replies(bot)
-    assert "checking this for you" in ack
+    (answer,) = replies(bot)  # one reply per check: the sandbox has 100 messages a month
     assert "SCAM" in answer and "CBI officer" in answer
     assert "*1." in answer and "*5." in answer and "1930" in answer
     assert bot.sent[-1][0] == SENDER
@@ -144,7 +143,7 @@ def test_duplicate_delivery_is_processed_once(bot):
     body = json.dumps(payload).encode()
     for _ in range(2):
         bot.post("/api/whatsapp", content=body, headers={"Content-Type": "application/json", "Authorization": f"Bearer {make_jwt(body)}"})
-    assert len(replies(bot)) == 2  # one ack + one answer, not four
+    assert len(replies(bot)) == 1  # one answer, not two
 
 
 def test_check_shows_on_live_feed_with_masked_number(bot):

@@ -266,7 +266,39 @@ class Inbound:
     message_id: str
     kind: str  # text, image, audio, other
     text: str
-    media_url: str
+    media_url: str  # Vonage: a download URL. Meta: a media id.
+    provider: str = "vonage"  # vonage or meta
+
+
+async def reply(message: Inbound, body: str) -> None:
+    """Answer on the same provider the message came in on."""
+    if message.provider == "meta":
+        from app import whatsapp_meta
+
+        await whatsapp_meta.send_text(message.sender, body)
+    else:
+        await send_whatsapp(message.sender, body)
+
+
+async def fetch_media(message: Inbound, limit: int) -> tuple[bytes, str]:
+    if message.provider == "meta":
+        from app import whatsapp_meta
+
+        return await whatsapp_meta.download_media(message.media_url, limit)
+    return await download_media(message.media_url, limit)
+
+
+def handle_inbound(message: Inbound, background: BackgroundTasks) -> None:
+    """Shared by both providers: drop duplicates, rate limit, then answer a command or run a check."""
+    if not message.sender or not state.first_time(message.message_id):
+        return
+    if not limiter.allow(message.sender):
+        return
+    quick = quick_reply(message)
+    if quick:
+        background.add_task(reply, message, quick)
+    else:
+        background.add_task(process_message, message)
 
 
 def parse_inbound(data: dict) -> Inbound:
@@ -287,7 +319,7 @@ async def _media_input(message: Inbound, language: str) -> tuple[str, tuple[byte
     if message.kind == "other" or not message.media_url:
         return "", None, "I can read text, voice notes and screenshots (PNG, JPG). Please send one of those."
     limit = MAX_IMAGE_BYTES if message.kind == "image" else MAX_AUDIO_BYTES
-    data, content_type = await download_media(message.media_url, limit)
+    data, content_type = await fetch_media(message, limit)
     if message.kind == "image":
         mime = content_type if content_type in ALLOWED_IMAGE_TYPES else "image/jpeg"
         return "", (data, mime), ""
@@ -300,26 +332,27 @@ async def process_message(message: Inbound) -> None:
     from app.main import run_check  # local import: app.main includes this router
 
     language = state.language(message.sender)
-    await send_whatsapp(message.sender, CHECKING)
+    if message.provider == "meta":  # the Vonage sandbox has 100 messages a month, so it gets one reply per check
+        await reply(message, CHECKING)
     try:
         image, voice = None, ""
         if message.kind != "text":
             voice, image, error = await _media_input(message, language)
             if error:
-                await send_whatsapp(message.sender, error)
+                await reply(message, error)
                 return
         combined = f"{message.text}\n{voice}".strip()
         result = await run_check(combined, language, image, voice, "gnani" if voice else "")
     except HTTPException:
-        await send_whatsapp(message.sender, FAILED)
+        await reply(message, FAILED)
         return
     except (httpx.HTTPError, ValueError) as exc:
         log.warning("WhatsApp media from %s failed: %s", mask_number(message.sender), exc)
-        await send_whatsapp(message.sender, "I could not open that file. Please send it again, or type the message.")
+        await reply(message, "I could not open that file. Please send it again, or type the message.")
         return
     state.remember(message.sender, result)
     feed.add(message.sender, combined or "[screenshot]", result, source="whatsapp")
-    await send_whatsapp(message.sender, format_result(result))
+    await reply(message, format_result(result))
 
 
 def quick_reply(message: Inbound) -> str | None:
@@ -354,16 +387,7 @@ async def whatsapp_webhook(request: Request, background: BackgroundTasks) -> Res
     if not isinstance(data, dict) or data.get("channel") != "whatsapp":
         return Response(status_code=200)
     log.info("WhatsApp inbound fields: %s", sorted(data.keys()))
-    message = parse_inbound(data)
-    if not message.sender or not state.first_time(message.message_id):
-        return Response(status_code=200)
-    if not limiter.allow(message.sender):
-        return Response(status_code=200)
-    reply = quick_reply(message)
-    if reply:
-        background.add_task(send_whatsapp, message.sender, reply)
-    else:
-        background.add_task(process_message, message)
+    handle_inbound(parse_inbound(data), background)
     return Response(status_code=200)
 
 
@@ -375,7 +399,12 @@ async def whatsapp_status() -> Response:
 
 @router.get("/api/whatsapp/link")
 async def whatsapp_link() -> dict:
-    """The wa.me link that opens WhatsApp with the sandbox passphrase already typed."""
+    """The wa.me link for the "Check on WhatsApp" buttons: Meta's number if set up, else the Vonage sandbox."""
+    from app.whatsapp_meta import meta_settings
+
+    meta = meta_settings()
+    if meta.configured and meta.display_number:
+        return {"available": True, "url": f"https://wa.me/{meta.display_number}?text=Hi", "number": meta.display_number, "join_message": ""}
     settings = vonage_settings()
     if not settings.passphrase:
         return {"available": False, "url": "", "number": settings.number, "join_message": ""}
